@@ -32,6 +32,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -124,6 +125,16 @@ class StudentOfferServiceTest {
             givenEnrollment();
 
             assertThat(service.getEnrollment(ENROLLMENT_ID, USERNAME)).isSameAs(enrollment);
+        }
+
+        @Test
+        void negaAcessoAInscricaoDeOutroAluno() {
+            // Q-2: antes lançava IllegalArgumentException (HTTP 400); acesso a dado de outro aluno é 403.
+            givenEnrollment();
+
+            assertThatThrownBy(() -> service.getEnrollment(ENROLLMENT_ID, "outro.aluno"))
+                    .isInstanceOf(AccessDeniedException.class)
+                    .hasMessage("Esta inscrição não pertence ao aluno logado.");
         }
 
         @Test

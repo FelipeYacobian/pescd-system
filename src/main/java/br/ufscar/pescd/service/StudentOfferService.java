@@ -12,6 +12,7 @@ import br.ufscar.pescd.enums.StudentOfferStatus;
 import br.ufscar.pescd.enums.UserRole;
 import br.ufscar.pescd.repository.*;
 import br.ufscar.pescd.storage.SeaweedFsStorageService;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -107,7 +108,8 @@ public class StudentOfferService {
                 .orElseThrow(() -> new IllegalArgumentException("Inscrição não encontrada."));
 
         if (!enrollment.getStudent().getUsername().equals(username)) {
-            throw new IllegalArgumentException("Esta inscrição não pertence ao aluno logado.");
+            // Q-2: acesso a dados de outro aluno é proibição (HTTP 403), não erro de entrada (400).
+            throw new AccessDeniedException("Esta inscrição não pertence ao aluno logado.");
         }
         return enrollment;
     }
