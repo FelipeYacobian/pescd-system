@@ -223,6 +223,82 @@ class SupervisorProfessorServiceTest {
     }
 
     @Nested
+    class RejectPlan {
+
+        @Test
+        void reprovaPlanoEnviadoGuardandoParecerEReabrindoEnvio() {
+            givenEnrollmentWithStatus(StudentOfferStatus.PLANO_ENVIADO);
+            WorkPlan plan = new WorkPlan();
+            when(workPlanRepository.findByOfferStudent(enrollment)).thenReturn(Optional.of(plan));
+
+            service.rejectPlan(OFFER_ID, STUDENT_ID, supervisor, "Faltou o cronograma");
+
+            assertThat(plan.getSupervisorParecer()).isEqualTo("Faltou o cronograma");
+            assertThat(plan.getSupervisorRejectedAt()).isNotNull();
+            assertThat(plan.getSupervisorApprovedAt()).isNull();
+            assertThat(enrollment.getStatus()).isEqualTo(StudentOfferStatus.PLANO_REPROVADO);
+            verify(workPlanRepository).save(plan);
+
+            ArgumentCaptor<StatusChangeLog> log = ArgumentCaptor.forClass(StatusChangeLog.class);
+            verify(statusChangeLogRepository).save(log.capture());
+            assertThat(log.getValue().getPreviousStatus()).isEqualTo(StudentOfferStatus.PLANO_ENVIADO);
+            assertThat(log.getValue().getNewStatus()).isEqualTo(StudentOfferStatus.PLANO_REPROVADO);
+            assertThat(log.getValue().getDescription()).contains("Faltou o cronograma");
+        }
+
+        @Test
+        void exigeParecerParaReprovar() {
+            assertThatThrownBy(() -> service.rejectPlan(OFFER_ID, STUDENT_ID, supervisor, "  "))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("O parecer é obrigatório para reprovar o plano.");
+            assertThatThrownBy(() -> service.rejectPlan(OFFER_ID, STUDENT_ID, supervisor, null))
+                    .isInstanceOf(IllegalArgumentException.class);
+            verify(offerStudentRepository, never()).save(any());
+        }
+
+        @Test
+        void recusaReprovarQuandoPlanoJaFoiAprovado() {
+            givenEnrollmentWithStatus(StudentOfferStatus.PLANO_APROVADO);
+
+            assertThatThrownBy(() -> service.rejectPlan(OFFER_ID, STUDENT_ID, supervisor, "motivo"))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Plano aprovado");
+            verify(workPlanRepository, never()).save(any());
+        }
+
+        @Test
+        void outroProfessorNaoPodeReprovar() {
+            givenEnrollmentWithStatus(StudentOfferStatus.PLANO_ENVIADO);
+
+            assertThatThrownBy(() -> service.rejectPlan(OFFER_ID, STUDENT_ID, otherProfessor, "motivo"))
+                    .isInstanceOf(AccessDeniedException.class);
+        }
+
+        @Test
+        void parecerLongoEAbreviadoNoLogDeStatus() {
+            String parecer = "x".repeat(400);
+
+            String description = SupervisorProfessorService.rejectionLogDescription(parecer);
+
+            assertThat(description).hasSize(255).endsWith("...");
+            assertThat(SupervisorProfessorService.rejectionLogDescription("curto")).endsWith("Parecer: curto");
+        }
+
+        @Test
+        void versaoApiRetornaResumoAtualizado() {
+            givenEnrollmentWithStatus(StudentOfferStatus.PLANO_ENVIADO);
+            when(workPlanRepository.findByOfferStudent(enrollment)).thenReturn(Optional.of(new WorkPlan()));
+            OfferStudentSummaryResponse summary = mock(OfferStudentSummaryResponse.class);
+            when(offerApiMapper.toOfferStudentSummary(enrollment)).thenReturn(summary);
+            ApprovePlanFormDTO form = new ApprovePlanFormDTO();
+            form.setParecer("Refazer objetivos");
+
+            assertThat(service.rejectPlanForApi(OFFER_ID, STUDENT_ID, supervisor, form)).isSameAs(summary);
+            assertThat(enrollment.getStatus()).isEqualTo(StudentOfferStatus.PLANO_REPROVADO);
+        }
+    }
+
+    @Nested
     class ApproveReport {
 
         private ApproveReportFormDTO form() {

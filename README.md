@@ -46,3 +46,15 @@ e `reports`. O acesso é encapsulado em `SeaweedFsStorageService`
 > ALTER TABLE documentations DROP COLUMN file_content;
 > ALTER TABLE reports        DROP COLUMN file_content;
 > ```
+
+> **Banco criado antes da Mud2 (status `PLANO_REPROVADO`):** o Hibernate gera uma
+> restrição `CHECK` com os valores do enum na coluna `offer_students.status`, e o
+> `ddl-auto=update` não atualiza essa restrição. Em um banco antigo, a reprovação do
+> plano falha com erro de restrição. Em desenvolvimento, recrie o banco
+> (`docker compose down -v && docker compose up -d`) ou remova a restrição:
+>
+> ```sql
+> ALTER TABLE offer_students DROP CONSTRAINT IF EXISTS offer_students_status_check;
+> ALTER TABLE status_change_logs DROP CONSTRAINT IF EXISTS status_change_logs_new_status_check;
+> ALTER TABLE status_change_logs DROP CONSTRAINT IF EXISTS status_change_logs_previous_status_check;
+> ```

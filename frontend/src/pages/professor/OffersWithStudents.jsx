@@ -7,7 +7,7 @@ import { ErrorMessage, Loading, StatusBadge } from '../../components/Feedback.js
 // Ação contextual disponível para cada aluno, conforme o status e o papel.
 function contextualAction(role, status) {
   if (role === 'supervisor') {
-    if (status === 'PLANO_ENVIADO') return 'Aprovar plano';
+    if (status === 'PLANO_ENVIADO') return 'Analisar plano';
     if (status === 'RELATORIO_ENVIADO') return 'Aprovar relatório';
   }
   if (role === 'responsavel') {

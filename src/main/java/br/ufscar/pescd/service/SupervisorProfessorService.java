@@ -23,6 +23,9 @@ import java.util.stream.Collectors;
 @Service
 public class SupervisorProfessorService {
 
+    private static final int LOG_DESCRIPTION_MAX = 255;
+    private static final String REJECTION_LOG_PREFIX = "Plano de trabalho reprovado pelo supervisor. Parecer: ";
+
     private final OfferStudentRepository offerStudentRepository;
     private final WorkPlanRepository workPlanRepository;
     private final ReportRepository reportRepository;
@@ -131,6 +134,52 @@ public class SupervisorProfessorService {
             ApprovePlanFormDTO form
     ) {
         approvePlan(offerId, studentId, professor, form.getParecer());
+        return offerApiMapper.toOfferStudentSummary(getEnrollmentForSupervisor(offerId, studentId, professor));
+    }
+
+    // -------------------------------------------------------------------------
+    // PS.04 (Mud2) — Reprovar Plano de Trabalho
+    // -------------------------------------------------------------------------
+
+    /**
+     * O supervisor reprova o plano enviado. O aluno recebe o parecer e o sistema
+     * reabre o envio do plano (status PLANO_REPROVADO -> aluno pode reenviar).
+     */
+    @Transactional
+    public void rejectPlan(Long offerId, Long studentId, User professor, String parecer) {
+
+        if (parecer == null || parecer.isBlank()) {
+            throw new IllegalArgumentException("O parecer é obrigatório para reprovar o plano.");
+        }
+
+        OfferStudent os = getEnrollmentForSupervisor(offerId, studentId, professor);
+        requireStatus(os, StudentOfferStatus.PLANO_ENVIADO);
+
+        WorkPlan plan = getWorkPlan(os);
+        plan.setSupervisorParecer(parecer);
+        plan.setSupervisorApprovedAt(null);
+        plan.setSupervisorRejectedAt(LocalDateTime.now());
+        workPlanRepository.save(plan);
+
+        changeStatus(os, StudentOfferStatus.PLANO_REPROVADO, rejectionLogDescription(parecer));
+    }
+
+    /** A coluna description do log tem 255 caracteres; pareceres longos são abreviados ali (o texto completo fica no plano). */
+    static String rejectionLogDescription(String parecer) {
+        String description = REJECTION_LOG_PREFIX + parecer;
+        return description.length() <= LOG_DESCRIPTION_MAX
+                ? description
+                : description.substring(0, LOG_DESCRIPTION_MAX - 3) + "...";
+    }
+
+    @Transactional
+    public OfferStudentSummaryResponse rejectPlanForApi(
+            Long offerId,
+            Long studentId,
+            User professor,
+            ApprovePlanFormDTO form
+    ) {
+        rejectPlan(offerId, studentId, professor, form.getParecer());
         return offerApiMapper.toOfferStudentSummary(getEnrollmentForSupervisor(offerId, studentId, professor));
     }
 
