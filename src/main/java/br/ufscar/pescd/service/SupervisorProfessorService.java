@@ -11,6 +11,7 @@ import br.ufscar.pescd.dto.WorkPlanDetailsResponse;
 import br.ufscar.pescd.entity.*;
 import br.ufscar.pescd.enums.StudentOfferStatus;
 import br.ufscar.pescd.repository.*;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,39 +47,30 @@ public class SupervisorProfessorService {
         this.offerApiMapper = offerApiMapper;
     }
 
+    // (O-2 / Sonar java:S6809) Os métodos públicos @Transactional não chamam uns aos outros
+    // via "this": essas chamadas não passam pelo proxy do Spring, então as anotações do método
+    // chamado (ex.: readOnly) eram ignoradas. Cada operação pública delega para um método
+    // privado (find*/build*/do*), e só os públicos definem a transação.
+
     // -------------------------------------------------------------------------
     // PS.01 — Dashboard
     // -------------------------------------------------------------------------
 
     @Transactional(readOnly = true)
     public List<SupervisorDashboardDTO> getDashboard(User professor) {
-
-        List<OfferStudent> supervised =
-                offerStudentRepository.findBySupervisor(professor);
-
-        Map<Offer, List<OfferStudent>> byOffer = supervised.stream()
-                .collect(Collectors.groupingBy(OfferStudent::getOffer));
-
-        return byOffer.entrySet().stream()
-                .map(entry -> new SupervisorDashboardDTO(entry.getKey(), entry.getValue()))
-                .sorted(Comparator.comparing(
-                        dto -> dto.getOffer().getSemester(),
-                        Comparator.reverseOrder()
-                ))
-                .collect(Collectors.toList());
+        return buildDashboard(professor);
     }
 
     @Transactional(readOnly = true)
     public List<OfferDetailsResponse> getDashboardForApi(User professor) {
-        return getDashboard(professor).stream()
+        return buildDashboard(professor).stream()
                 .map(item -> offerApiMapper.toOfferDetails(item.getOffer(), item.getSupervisedStudents()))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public OfferStudentDetailsResponse getEnrollmentDetailsForApi(Long offerId, Long studentId, User professor) {
-        OfferStudent os = getEnrollmentForSupervisor(offerId, studentId, professor);
-        return offerApiMapper.toOfferStudentDetails(os);
+        return offerApiMapper.toOfferStudentDetails(findEnrollmentForSupervisor(offerId, studentId, professor));
     }
 
     // -------------------------------------------------------------------------
@@ -87,43 +79,23 @@ public class SupervisorProfessorService {
 
     @Transactional(readOnly = true)
     public OfferStudent getEnrollmentForSupervisor(Long offerId, Long studentId, User professor) {
-
-        OfferStudent os = offerStudentRepository
-                .findByOffer_IdAndStudent_Id(offerId, studentId)
-                .orElseThrow(() -> new IllegalArgumentException("Inscrição não encontrada."));
-
-        if (!professor.equals(os.getSupervisor())) {
-            throw new org.springframework.security.access.AccessDeniedException(
-                    "Você não é o supervisor deste aluno nesta oferta.");
-        }
-
-        return os;
+        return findEnrollmentForSupervisor(offerId, studentId, professor);
     }
 
     @Transactional(readOnly = true)
     public WorkPlan getWorkPlan(OfferStudent offerStudent) {
-        return workPlanRepository.findByOfferStudent(offerStudent)
-                .orElseThrow(() -> new IllegalArgumentException("Plano de trabalho não encontrado."));
+        return findWorkPlan(offerStudent);
     }
 
     @Transactional(readOnly = true)
     public WorkPlanDetailsResponse getWorkPlanDetailsForApi(Long offerId, Long studentId, User professor) {
-        OfferStudent os = getEnrollmentForSupervisor(offerId, studentId, professor);
-        return offerApiMapper.toWorkPlanDetails(getWorkPlan(os));
+        OfferStudent os = findEnrollmentForSupervisor(offerId, studentId, professor);
+        return offerApiMapper.toWorkPlanDetails(findWorkPlan(os));
     }
 
     @Transactional
     public void approvePlan(Long offerId, Long studentId, User professor, String parecer) {
-
-        OfferStudent os = getEnrollmentForSupervisor(offerId, studentId, professor);
-        requireStatus(os, StudentOfferStatus.PLANO_ENVIADO);
-
-        WorkPlan plan = getWorkPlan(os);
-        plan.setSupervisorParecer(parecer);
-        plan.setSupervisorApprovedAt(LocalDateTime.now());
-        workPlanRepository.save(plan);
-
-        changeStatus(os, StudentOfferStatus.PLANO_APROVADO, "Plano de trabalho aprovado pelo professor supervisor");
+        doApprovePlan(findEnrollmentForSupervisor(offerId, studentId, professor), parecer);
     }
 
     @Transactional
@@ -133,8 +105,9 @@ public class SupervisorProfessorService {
             User professor,
             ApprovePlanFormDTO form
     ) {
-        approvePlan(offerId, studentId, professor, form.getParecer());
-        return offerApiMapper.toOfferStudentSummary(getEnrollmentForSupervisor(offerId, studentId, professor));
+        OfferStudent os = findEnrollmentForSupervisor(offerId, studentId, professor);
+        doApprovePlan(os, form.getParecer());
+        return offerApiMapper.toOfferStudentSummary(os);
     }
 
     // -------------------------------------------------------------------------
@@ -147,21 +120,21 @@ public class SupervisorProfessorService {
      */
     @Transactional
     public void rejectPlan(Long offerId, Long studentId, User professor, String parecer) {
+        requireParecer(parecer);
+        doRejectPlan(findEnrollmentForSupervisor(offerId, studentId, professor), parecer);
+    }
 
-        if (parecer == null || parecer.isBlank()) {
-            throw new IllegalArgumentException("O parecer é obrigatório para reprovar o plano.");
-        }
-
-        OfferStudent os = getEnrollmentForSupervisor(offerId, studentId, professor);
-        requireStatus(os, StudentOfferStatus.PLANO_ENVIADO);
-
-        WorkPlan plan = getWorkPlan(os);
-        plan.setSupervisorParecer(parecer);
-        plan.setSupervisorApprovedAt(null);
-        plan.setSupervisorRejectedAt(LocalDateTime.now());
-        workPlanRepository.save(plan);
-
-        changeStatus(os, StudentOfferStatus.PLANO_REPROVADO, rejectionLogDescription(parecer));
+    @Transactional
+    public OfferStudentSummaryResponse rejectPlanForApi(
+            Long offerId,
+            Long studentId,
+            User professor,
+            ApprovePlanFormDTO form
+    ) {
+        requireParecer(form.getParecer());
+        OfferStudent os = findEnrollmentForSupervisor(offerId, studentId, professor);
+        doRejectPlan(os, form.getParecer());
+        return offerApiMapper.toOfferStudentSummary(os);
     }
 
     /** A coluna description do log tem 255 caracteres; pareceres longos são abreviados ali (o texto completo fica no plano). */
@@ -172,25 +145,13 @@ public class SupervisorProfessorService {
                 : description.substring(0, LOG_DESCRIPTION_MAX - 3) + "...";
     }
 
-    @Transactional
-    public OfferStudentSummaryResponse rejectPlanForApi(
-            Long offerId,
-            Long studentId,
-            User professor,
-            ApprovePlanFormDTO form
-    ) {
-        rejectPlan(offerId, studentId, professor, form.getParecer());
-        return offerApiMapper.toOfferStudentSummary(getEnrollmentForSupervisor(offerId, studentId, professor));
-    }
-
     // -------------------------------------------------------------------------
     // PS.03 — Aprovar Relatório
     // -------------------------------------------------------------------------
 
     @Transactional(readOnly = true)
     public Report getReport(OfferStudent offerStudent) {
-        return reportRepository.findByOfferStudent(offerStudent)
-                .orElseThrow(() -> new IllegalArgumentException("Relatório não encontrado."));
+        return findReport(offerStudent);
     }
 
     @Transactional(readOnly = true)
@@ -200,17 +161,92 @@ public class SupervisorProfessorService {
 
     @Transactional(readOnly = true)
     public ReportDetailsResponse getReportDetailsForApi(Long offerId, Long studentId, User professor) {
-        OfferStudent os = getEnrollmentForSupervisor(offerId, studentId, professor);
-        return offerApiMapper.toReportDetails(getReport(os));
+        OfferStudent os = findEnrollmentForSupervisor(offerId, studentId, professor);
+        return offerApiMapper.toReportDetails(findReport(os));
     }
 
     @Transactional
     public void approveReport(Long offerId, Long studentId, User professor, ApproveReportFormDTO form) {
+        doApproveReport(findEnrollmentForSupervisor(offerId, studentId, professor), form);
+    }
 
-        OfferStudent os = getEnrollmentForSupervisor(offerId, studentId, professor);
+    @Transactional
+    public OfferStudentSummaryResponse approveReportForApi(
+            Long offerId,
+            Long studentId,
+            User professor,
+            ApproveReportFormDTO form
+    ) {
+        OfferStudent os = findEnrollmentForSupervisor(offerId, studentId, professor);
+        doApproveReport(os, form);
+        return offerApiMapper.toOfferStudentSummary(os);
+    }
+
+    // -------------------------------------------------------------------------
+    // Implementação (privada, sem anotações de transação)
+    // -------------------------------------------------------------------------
+
+    private List<SupervisorDashboardDTO> buildDashboard(User professor) {
+        Map<Offer, List<OfferStudent>> byOffer = offerStudentRepository.findBySupervisor(professor).stream()
+                .collect(Collectors.groupingBy(OfferStudent::getOffer));
+
+        return byOffer.entrySet().stream()
+                .map(entry -> new SupervisorDashboardDTO(entry.getKey(), entry.getValue()))
+                .sorted(Comparator.comparing(
+                        dto -> dto.getOffer().getSemester(),
+                        Comparator.reverseOrder()
+                ))
+                .collect(Collectors.toList());
+    }
+
+    private OfferStudent findEnrollmentForSupervisor(Long offerId, Long studentId, User professor) {
+        OfferStudent os = offerStudentRepository
+                .findByOffer_IdAndStudent_Id(offerId, studentId)
+                .orElseThrow(() -> new IllegalArgumentException("Inscrição não encontrada."));
+
+        if (!professor.equals(os.getSupervisor())) {
+            throw new AccessDeniedException("Você não é o supervisor deste aluno nesta oferta.");
+        }
+        return os;
+    }
+
+    private WorkPlan findWorkPlan(OfferStudent offerStudent) {
+        return workPlanRepository.findByOfferStudent(offerStudent)
+                .orElseThrow(() -> new IllegalArgumentException("Plano de trabalho não encontrado."));
+    }
+
+    private Report findReport(OfferStudent offerStudent) {
+        return reportRepository.findByOfferStudent(offerStudent)
+                .orElseThrow(() -> new IllegalArgumentException("Relatório não encontrado."));
+    }
+
+    private void doApprovePlan(OfferStudent os, String parecer) {
+        requireStatus(os, StudentOfferStatus.PLANO_ENVIADO);
+
+        WorkPlan plan = findWorkPlan(os);
+        plan.setSupervisorParecer(parecer);
+        plan.setSupervisorApprovedAt(LocalDateTime.now());
+        workPlanRepository.save(plan);
+
+        changeStatus(os, StudentOfferStatus.PLANO_APROVADO, "Plano de trabalho aprovado pelo professor supervisor");
+    }
+
+    private void doRejectPlan(OfferStudent os, String parecer) {
+        requireStatus(os, StudentOfferStatus.PLANO_ENVIADO);
+
+        WorkPlan plan = findWorkPlan(os);
+        plan.setSupervisorParecer(parecer);
+        plan.setSupervisorApprovedAt(null);
+        plan.setSupervisorRejectedAt(LocalDateTime.now());
+        workPlanRepository.save(plan);
+
+        changeStatus(os, StudentOfferStatus.PLANO_REPROVADO, rejectionLogDescription(parecer));
+    }
+
+    private void doApproveReport(OfferStudent os, ApproveReportFormDTO form) {
         requireStatus(os, StudentOfferStatus.RELATORIO_ENVIADO);
 
-        Report report = getReport(os);
+        Report report = findReport(os);
         report.setSupervisorParecer(form.getParecer());
         report.setSupervisorFrequencia(form.getFrequencia());
         report.setSupervisorNotaSugestao(form.getNotaSugestao());
@@ -221,15 +257,10 @@ public class SupervisorProfessorService {
                 "Relatório aprovado pelo professor supervisor");
     }
 
-    @Transactional
-    public OfferStudentSummaryResponse approveReportForApi(
-            Long offerId,
-            Long studentId,
-            User professor,
-            ApproveReportFormDTO form
-    ) {
-        approveReport(offerId, studentId, professor, form);
-        return offerApiMapper.toOfferStudentSummary(getEnrollmentForSupervisor(offerId, studentId, professor));
+    private void requireParecer(String parecer) {
+        if (parecer == null || parecer.isBlank()) {
+            throw new IllegalArgumentException("O parecer é obrigatório para reprovar o plano.");
+        }
     }
 
     // -------------------------------------------------------------------------
