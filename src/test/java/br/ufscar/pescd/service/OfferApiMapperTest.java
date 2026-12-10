@@ -51,6 +51,7 @@ class OfferApiMapperTest {
 
     private static final LocalDateTime ENVIO = LocalDateTime.of(2026, 5, 10, 14, 30);
     private static final LocalDateTime APROVACAO = LocalDateTime.of(2026, 6, 1, 9, 0);
+    private static final LocalDateTime REPROVACAO = LocalDateTime.of(2026, 5, 20, 16, 0);
 
     @Mock
     private OfferStudentRepository offerStudentRepository;
@@ -437,10 +438,11 @@ class OfferApiMapperTest {
         plano.setSubmittedAt(ENVIO);
         plano.setSupervisorParecer("Adequado");
         plano.setSupervisorApprovedAt(APROVACAO);
+        plano.setSupervisorRejectedAt(REPROVACAO);
 
         assertThat(mapper.toWorkPlanDetails(plano)).isEqualTo(new WorkPlanDetailsResponse(
                 31L, "1001", "Algoritmos", "Computação", "plano.pdf", "application/pdf",
-                ENVIO, "Adequado", APROVACAO));
+                ENVIO, "Adequado", APROVACAO, REPROVACAO));
     }
 
     @Test
