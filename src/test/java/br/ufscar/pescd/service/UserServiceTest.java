@@ -402,6 +402,28 @@ class UserServiceTest {
             verifyNoInteractions(passwordEncoder);
         }
 
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void updateMantemASituacaoDeBloqueio(boolean enabled) {
+            User user = usuarioExistente();
+            user.setEnabled(enabled);
+            when(userRepository.findById(ID)).thenReturn(Optional.of(user));
+
+            userService.update(form);
+
+            assertThat(user.getEnabled()).isEqualTo(enabled);
+        }
+
+        @Test
+        void updateFromApiNaoDesbloqueiaOUsuario() {
+            User user = usuarioExistente();
+            user.setEnabled(false);
+            when(userRepository.findById(ID)).thenReturn(Optional.of(user));
+            when(userRepository.save(user)).thenReturn(user);
+
+            assertThat(userService.updateFromApi(form).enabled()).isFalse();
+        }
+
         @Test
         void updateFalhaQuandoUsuarioNaoExiste() {
             when(userRepository.findById(ID)).thenReturn(Optional.empty());
@@ -464,6 +486,75 @@ class UserServiceTest {
             assertThatThrownBy(() -> userService.updateFromApi(form))
                     .isInstanceOf(tipo)
                     .hasMessage(mensagem);
+            verify(userRepository, never()).save(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("block e unblock")
+    class Bloqueio {
+
+        @Test
+        void blockDesabilitaOUsuario() {
+            User user = usuarioExistente();
+            when(userRepository.findById(ID)).thenReturn(Optional.of(user));
+            when(userRepository.save(user)).thenReturn(user);
+
+            PublicUserResponse resposta = userService.block(ID, "admin");
+
+            verify(userRepository).save(user);
+            assertThat(user.getEnabled()).isFalse();
+            assertThat(resposta).isEqualTo(new PublicUserResponse(
+                    ID, "Nome Antigo", "antigo@ufscar.br", "antigo", "SECRETARIO", false));
+        }
+
+        @Test
+        void unblockHabilitaOUsuario() {
+            User user = usuarioExistente();
+            user.setEnabled(false);
+            when(userRepository.findById(ID)).thenReturn(Optional.of(user));
+            when(userRepository.save(user)).thenReturn(user);
+
+            PublicUserResponse resposta = userService.unblock(ID, "admin");
+
+            verify(userRepository).save(user);
+            assertThat(user.getEnabled()).isTrue();
+            assertThat(resposta.enabled()).isTrue();
+        }
+
+        @Test
+        void impedeBloquearOProprioUsuario() {
+            User user = usuarioExistente();
+            when(userRepository.findById(ID)).thenReturn(Optional.of(user));
+
+            assertThatThrownBy(() -> userService.block(ID, "antigo"))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("Você não pode bloquear seu próprio usuário.");
+            assertThat(user.getEnabled()).isTrue();
+            verify(userRepository, never()).save(any());
+        }
+
+        @Test
+        void impedeDesbloquearOProprioUsuario() {
+            User user = usuarioExistente();
+            user.setEnabled(false);
+            when(userRepository.findById(ID)).thenReturn(Optional.of(user));
+
+            assertThatThrownBy(() -> userService.unblock(ID, "antigo"))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("Você não pode desbloquear seu próprio usuário.");
+            assertThat(user.getEnabled()).isFalse();
+            verify(userRepository, never()).save(any());
+        }
+
+        @Test
+        void falhaQuandoUsuarioNaoExiste() {
+            when(userRepository.findById(ID)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> userService.block(ID, "admin"))
+                    .isInstanceOf(EntityNotFoundException.class);
+            assertThatThrownBy(() -> userService.unblock(ID, "admin"))
+                    .isInstanceOf(EntityNotFoundException.class);
             verify(userRepository, never()).save(any());
         }
     }

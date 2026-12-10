@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -45,6 +47,20 @@ class CustomUserDetailsServiceTest {
         assertThat(resultado.isEnabled()).isTrue();
         assertThat(resultado.getAuthorities()).extracting(GrantedAuthority::getAuthority)
                 .containsExactly("ROLE_" + role.name());
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(booleans = false)
+    void usuarioBloqueadoFicaDesabilitado(Boolean enabled) {
+        User user = new User();
+        user.setUsername("ana");
+        user.setPassword("hash");
+        user.setRole(UserRole.ALUNO);
+        user.setEnabled(enabled);
+        when(userRepository.findByUsername("ana")).thenReturn(Optional.of(user));
+
+        assertThat(service.loadUserByUsername("ana").isEnabled()).isFalse();
     }
 
     @Test
