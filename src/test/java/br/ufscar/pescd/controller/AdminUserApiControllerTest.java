@@ -134,4 +134,42 @@ class AdminUserApiControllerTest {
         assertThatThrownBy(() -> controller.delete(ID, authentication))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void blockDevolveOUsuarioBloqueado() {
+        PublicUserResponse bloqueado = new PublicUserResponse(
+                ID, "Ana Silva", "ana@ufscar.br", "ana", "PROFESSOR", false);
+        when(authentication.getName()).thenReturn("admin");
+        when(userService.block(ID, "admin")).thenReturn(bloqueado);
+
+        assertThat(controller.block(ID, authentication)).isEqualTo(bloqueado);
+    }
+
+    @Test
+    void blockPropagaTentativaDeBloquearASiMesmo() {
+        when(authentication.getName()).thenReturn("admin");
+        when(userService.block(ID, "admin"))
+                .thenThrow(new IllegalArgumentException("Você não pode bloquear seu próprio usuário."));
+
+        assertThatThrownBy(() -> controller.block(ID, authentication))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void unblockDevolveOUsuarioAtivo() {
+        when(authentication.getName()).thenReturn("admin");
+        when(userService.unblock(ID, "admin")).thenReturn(USUARIO);
+
+        assertThat(controller.unblock(ID, authentication)).isEqualTo(USUARIO);
+    }
+
+    @Test
+    void unblockPropagaUsuarioInexistente() {
+        when(authentication.getName()).thenReturn("admin");
+        when(userService.unblock(ID, "admin"))
+                .thenThrow(new EntityNotFoundException("Usuário não encontrado."));
+
+        assertThatThrownBy(() -> controller.unblock(ID, authentication))
+                .isInstanceOf(EntityNotFoundException.class);
+    }
 }
