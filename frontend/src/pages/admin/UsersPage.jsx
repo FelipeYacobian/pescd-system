@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client.js';
+import { useAuth } from '../../auth/AuthContext.jsx';
 import { ErrorMessage, Loading, SuccessMessage } from '../../components/Feedback.jsx';
 
 const ROLES = [
@@ -11,8 +12,9 @@ const ROLES = [
 
 const EMPTY = { id: null, fullName: '', email: '', username: '', password: '', role: 'ALUNO' };
 
-// AD.01 - CRUD administrativo de usuários.
+// AD.01 - CRUD administrativo de usuários, com bloqueio e desbloqueio (Mud1).
 export default function UsersPage() {
+  const { user: loggedUser } = useAuth();
   const [users, setUsers] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState('');
@@ -74,6 +76,20 @@ export default function UsersPage() {
     }
   }
 
+  async function toggleBlock(user) {
+    if (user.enabled && !window.confirm(`Bloquear ${user.fullName}? O login será impedido.`)) return;
+    setError(''); setMessage(''); setBusy(true);
+    try {
+      await api.post(`/api/admin/users/${user.id}/${user.enabled ? 'block' : 'unblock'}`);
+      setMessage(user.enabled ? 'Usuário bloqueado.' : 'Usuário desbloqueado.');
+      load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div>
       <div className="page-header">
@@ -91,7 +107,7 @@ export default function UsersPage() {
           {!users ? <Loading /> : (
             <table>
               <thead>
-                <tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th></th></tr>
+                <tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th>Situação</th><th></th></tr>
               </thead>
               <tbody>
                 {users.map((u) => (
@@ -100,7 +116,19 @@ export default function UsersPage() {
                     <td>{u.username}</td>
                     <td>{u.role}</td>
                     <td>
+                      <span className={u.enabled ? 'badge badge-active' : 'badge badge-blocked'}>
+                        {u.enabled ? 'Ativo' : 'Bloqueado'}
+                      </span>
+                    </td>
+                    <td>
                       <button className="btn btn-ghost btn-sm" onClick={() => edit(u)}>Editar</button>{' '}
+                      {u.id !== loggedUser?.id && (
+                        <>
+                          <button className="btn btn-ghost btn-sm" onClick={() => toggleBlock(u)} disabled={busy}>
+                            {u.enabled ? 'Bloquear' : 'Desbloquear'}
+                          </button>{' '}
+                        </>
+                      )}
                       <button className="btn btn-danger btn-sm" onClick={() => remove(u)}>Remover</button>
                     </td>
                   </tr>
