@@ -1,3 +1,9 @@
+# Uso de IA
+
+Foram utilizadas ferramentas como Claude Code e Codex para auxiliar na compreensão da estrutura do código e na execução do projeto.
+
+Para resolver alguns bugs, as mesmas ferramentas também foram utilizadas para testar as alterações realizadas.
+
 ## Felipe Yacobian
 
 **Ferramentas:** Claude (chat), para planejar as tarefas, gerar o script de criação das issues e escrever os prompts; e Claude Code (agente no terminal), para ler o código e implementar a partir desses prompts, com cada plano aprovado por mim antes de alterar código.
