@@ -18,6 +18,8 @@ export default defineConfig({
     baseURL: process.env.BASE_URL || 'http://localhost:5173',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // Para demonstração: SLOW_MO=600 npx playwright test --headed (pausa de 600 ms entre ações)
+    launchOptions: { slowMo: Number(process.env.SLOW_MO || 0) },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 });
