@@ -169,9 +169,10 @@ public class DataInitializer implements CommandLineRunner {
         user.setEmail(email);
         user.setUsername(username);
         user.setRole(role);
-        user.setEnabled(true);
 
+        // Só na criação: reiniciar o sistema não pode desbloquear um usuário.
         if (user.getId() == null) {
+            user.setEnabled(true);
             user.setPassword(passwordEncoder.encode(rawPassword));
         }
 
