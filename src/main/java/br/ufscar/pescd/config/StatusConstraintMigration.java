@@ -26,13 +26,24 @@ public class StatusConstraintMigration implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(StatusConstraintMigration.class);
 
-    /** tabela -> restrição gerada pelo Hibernate para o enum StudentOfferStatus. */
-    private static final List<String[]> LEGACY_CONSTRAINTS = List.of(
-            new String[]{"offer_students", "offer_students_status_check"},
-            new String[]{"status_change_logs", "status_change_logs_new_status_check"},
-            new String[]{"status_change_logs", "status_change_logs_previous_status_check"},
-            new String[]{"offer_student_status_logs", "offer_student_status_logs_new_status_check"},
-            new String[]{"offer_student_status_logs", "offer_student_status_logs_previous_status_check"}
+    /**
+     * Restrição gerada pelo Hibernate para o enum StudentOfferStatus e o comando que a remove.
+     * Os comandos são textos fixos, sem montagem dinâmica de SQL (regra java:S2077 do Sonar).
+     */
+    private record LegacyConstraint(String name, String dropSql) {
+    }
+
+    private static final List<LegacyConstraint> LEGACY_CONSTRAINTS = List.of(
+            new LegacyConstraint("offer_students_status_check",
+                    "ALTER TABLE offer_students DROP CONSTRAINT offer_students_status_check"),
+            new LegacyConstraint("status_change_logs_new_status_check",
+                    "ALTER TABLE status_change_logs DROP CONSTRAINT status_change_logs_new_status_check"),
+            new LegacyConstraint("status_change_logs_previous_status_check",
+                    "ALTER TABLE status_change_logs DROP CONSTRAINT status_change_logs_previous_status_check"),
+            new LegacyConstraint("offer_student_status_logs_new_status_check",
+                    "ALTER TABLE offer_student_status_logs DROP CONSTRAINT offer_student_status_logs_new_status_check"),
+            new LegacyConstraint("offer_student_status_logs_previous_status_check",
+                    "ALTER TABLE offer_student_status_logs DROP CONSTRAINT offer_student_status_logs_previous_status_check")
     );
 
     private final JdbcTemplate jdbcTemplate;
@@ -43,16 +54,14 @@ public class StatusConstraintMigration implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        for (String[] item : LEGACY_CONSTRAINTS) {
-            String table = item[0];
-            String constraint = item[1];
+        for (LegacyConstraint constraint : LEGACY_CONSTRAINTS) {
             String definition = jdbcTemplate.query(
                     "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = ?",
                     rs -> rs.next() ? rs.getString(1) : null,
-                    constraint);
+                    constraint.name());
             if (definition != null && !definition.contains("PLANO_REPROVADO")) {
-                jdbcTemplate.execute("ALTER TABLE " + table + " DROP CONSTRAINT " + constraint);
-                log.info("Mud2: removida a restrição antiga {} da tabela {}.", constraint, table);
+                jdbcTemplate.execute(constraint.dropSql());
+                log.info("Mud2: removida a restrição antiga {}.", constraint.name());
             }
         }
     }
