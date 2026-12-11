@@ -38,7 +38,7 @@ public class Report {
     @Column(name = "file_fid")
     private String fileFid;
 
-    @Column(nullable = false, updatable = false)
+    @Column(nullable = false)
     private LocalDateTime submittedAt;
 
     // -------------------------------------------------------------------------
@@ -58,6 +58,9 @@ public class Report {
 
     /** Timestamp da aprovação pelo supervisor (PS.03). */
     private LocalDateTime supervisorApprovedAt;
+
+    /** Timestamp da reprovação pelo supervisor (Mud3 / PS.05). */
+    private LocalDateTime supervisorRejectedAt;
 
     // -------------------------------------------------------------------------
     // PR.01 — campos preenchidos pelo Professor Responsável

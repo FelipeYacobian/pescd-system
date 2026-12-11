@@ -1,25 +1,33 @@
-import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { api, openAuthenticatedFile } from '../../api/client.js';
-import { formatDate, formatDateTime } from '../../utils/format.js';
-import { ErrorMessage, Loading, StatusBadge } from '../../components/Feedback.jsx';
+import { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { api, openAuthenticatedFile } from "../../api/client.js";
+import { formatDate, formatDateTime } from "../../utils/format.js";
+import {
+  ErrorMessage,
+  Loading,
+  StatusBadge,
+} from "../../components/Feedback.jsx";
 
 // AL.01 - detalhes da inscrição, com envios já feitos e histórico de status.
 export default function EnrollmentDetailsPage() {
   const { id } = useParams();
   const [data, setData] = useState(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   const base = `/api/aluno/ofertas/${id}`;
 
   useEffect(() => {
-    api.get(base).then(setData).catch((e) => setError(e.message));
+    api
+      .get(base)
+      .then(setData)
+      .catch((e) => setError(e.message));
   }, [id]);
 
   if (!data && !error) return <Loading />;
   if (!data) return <ErrorMessage>{error}</ErrorMessage>;
 
-  const { offer, enrollment, workPlan, documentation, report, statusLogs } = data;
+  const { offer, enrollment, workPlan, documentation, report, statusLogs } =
+    data;
   const status = enrollment.status;
 
   return (
@@ -27,41 +35,65 @@ export default function EnrollmentDetailsPage() {
       <div className="page-header">
         <div>
           <h1>{offer.name}</h1>
-          <p>{offer.semester} · {formatDate(offer.startDate)} – {formatDate(offer.endDate)}</p>
+          <p>
+            {offer.semester} · {formatDate(offer.startDate)} –{" "}
+            {formatDate(offer.endDate)}
+          </p>
         </div>
-        <Link className="btn btn-ghost" to="/aluno/ofertas">Voltar</Link>
+        <Link className="btn btn-ghost" to="/aluno/ofertas">
+          Voltar
+        </Link>
       </div>
 
       <ErrorMessage>{error}</ErrorMessage>
 
       <div className="card">
         <div className="row-between">
-          <div><StatusBadge label={enrollment.statusLabel} status={status} /></div>
+          <div>
+            <StatusBadge label={enrollment.statusLabel} status={status} />
+          </div>
           <div className="form-actions">
-            {status === 'NAO_ENVIADO' && (
+            {status === "NAO_ENVIADO" && (
               <>
-                <Link className="btn" to={`/aluno/ofertas/${id}/plano`}>Enviar plano (AL.02)</Link>
-                <Link className="btn btn-ghost" to={`/aluno/ofertas/${id}/documentacao`}>
+                <Link className="btn" to={`/aluno/ofertas/${id}/plano`}>
+                  Enviar plano (AL.02)
+                </Link>
+                <Link
+                  className="btn btn-ghost"
+                  to={`/aluno/ofertas/${id}/documentacao`}
+                >
                   Enviar documentação (AL.03)
                 </Link>
               </>
             )}
-            {status === 'PLANO_REPROVADO' && (
-              <Link className="btn" to={`/aluno/ofertas/${id}/plano`}>Reenviar plano (AL.02)</Link>
+            {status === "PLANO_REPROVADO" && (
+              <Link className="btn" to={`/aluno/ofertas/${id}/plano`}>
+                Reenviar plano (AL.02)
+              </Link>
             )}
-            {status === 'PLANO_APROVADO' && (
-              <Link className="btn" to={`/aluno/ofertas/${id}/relatorio`}>Enviar relatório (AL.04)</Link>
+            {(status === "PLANO_APROVADO" ||
+              status === "RELATORIO_REPROVADO") && (
+              <Link className="btn" to={`/aluno/ofertas/${id}/relatorio`}>
+                {status === "RELATORIO_REPROVADO"
+                  ? "Reenviar relatório (AL.04)"
+                  : "Enviar relatório (AL.04)"}
+              </Link>
             )}
           </div>
         </div>
       </div>
 
-      {status === 'PLANO_REPROVADO' && workPlan?.supervisorParecer && (
+      {status === "PLANO_REPROVADO" && workPlan?.supervisorParecer && (
         <div className="alert alert-error" data-testid="parecer-reprovacao">
           <strong>Plano reprovado pelo supervisor</strong>
-          {workPlan.supervisorRejectedAt && <> em {formatDateTime(workPlan.supervisorRejectedAt)}</>}.
-          <br />Parecer: {workPlan.supervisorParecer}
-          <br />Corrija o plano e reenvie pelo botão "Reenviar plano".
+          {workPlan.supervisorRejectedAt && (
+            <> em {formatDateTime(workPlan.supervisorRejectedAt)}</>
+          )}
+          .
+          <br />
+          Parecer: {workPlan.supervisorParecer}
+          <br />
+          Corrija o plano e reenvie pelo botão "Reenviar plano".
         </div>
       )}
 
@@ -72,15 +104,24 @@ export default function EnrollmentDetailsPage() {
       >
         {workPlan && (
           <dl className="detail-grid">
-            <dt>Disciplina</dt><dd>{workPlan.disciplineCode} — {workPlan.disciplineName}</dd>
-            <dt>Curso</dt><dd>{workPlan.disciplineCourse}</dd>
-            <dt>Supervisor</dt><dd>{enrollment.supervisor?.fullName || '—'}</dd>
-            <dt>Enviado em</dt><dd>{formatDateTime(workPlan.submittedAt)}</dd>
-            <dt>Arquivo</dt><dd>{workPlan.fileName}</dd>
+            <dt>Disciplina</dt>
+            <dd>
+              {workPlan.disciplineCode} — {workPlan.disciplineName}
+            </dd>
+            <dt>Curso</dt>
+            <dd>{workPlan.disciplineCourse}</dd>
+            <dt>Supervisor</dt>
+            <dd>{enrollment.supervisor?.fullName || "—"}</dd>
+            <dt>Enviado em</dt>
+            <dd>{formatDateTime(workPlan.submittedAt)}</dd>
+            <dt>Arquivo</dt>
+            <dd>{workPlan.fileName}</dd>
             {workPlan.supervisorApprovedAt && (
               <>
-                <dt>Parecer supervisor</dt><dd>{workPlan.supervisorParecer}</dd>
-                <dt>Aprovado em</dt><dd>{formatDateTime(workPlan.supervisorApprovedAt)}</dd>
+                <dt>Parecer supervisor</dt>
+                <dd>{workPlan.supervisorParecer}</dd>
+                <dt>Aprovado em</dt>
+                <dd>{formatDateTime(workPlan.supervisorApprovedAt)}</dd>
               </>
             )}
           </dl>
@@ -94,14 +135,36 @@ export default function EnrollmentDetailsPage() {
       >
         {documentation && (
           <dl className="detail-grid">
-            <dt>Instituição</dt><dd>{documentation.institutionName}</dd>
-            <dt>Disciplina</dt><dd>{documentation.disciplineName}</dd>
-            <dt>Carga horária</dt><dd>{documentation.workloadHours} h</dd>
-            <dt>Enviado em</dt><dd>{formatDateTime(documentation.submittedAt)}</dd>
-            <dt>Arquivo</dt><dd>{documentation.fileName}</dd>
+            <dt>Instituição</dt>
+            <dd>{documentation.institutionName}</dd>
+            <dt>Disciplina</dt>
+            <dd>{documentation.disciplineName}</dd>
+            <dt>Carga horária</dt>
+            <dd>{documentation.workloadHours} h</dd>
+            <dt>Enviado em</dt>
+            <dd>{formatDateTime(documentation.submittedAt)}</dd>
+            <dt>Arquivo</dt>
+            <dd>{documentation.fileName}</dd>
           </dl>
         )}
       </FileCard>
+
+      {status === "RELATORIO_REPROVADO" && report?.supervisorParecer && (
+        <div
+          className="alert alert-error"
+          data-testid="parecer-reprovacao-relatorio"
+        >
+          <strong>Relatório reprovado pelo supervisor</strong>
+          {report.supervisorRejectedAt && (
+            <> em {formatDateTime(report.supervisorRejectedAt)}</>
+          )}
+          .
+          <br />
+          Parecer: {report.supervisorParecer}
+          <br />
+          Corrija o relatório e reenvie pelo botão "Reenviar relatório".
+        </div>
+      )}
 
       <FileCard
         title="Relatório final"
@@ -110,9 +173,12 @@ export default function EnrollmentDetailsPage() {
       >
         {report && (
           <dl className="detail-grid">
-            <dt>Frequência</dt><dd>{report.frequency}%</dd>
-            <dt>Enviado em</dt><dd>{formatDateTime(report.submittedAt)}</dd>
-            <dt>Arquivo</dt><dd>{report.fileName}</dd>
+            <dt>Frequência</dt>
+            <dd>{report.frequency}%</dd>
+            <dt>Enviado em</dt>
+            <dd>{formatDateTime(report.submittedAt)}</dd>
+            <dt>Arquivo</dt>
+            <dd>{report.fileName}</dd>
           </dl>
         )}
       </FileCard>
@@ -124,13 +190,18 @@ export default function EnrollmentDetailsPage() {
         ) : (
           <table>
             <thead>
-              <tr><th>Quando</th><th>De</th><th>Para</th><th>Descrição</th></tr>
+              <tr>
+                <th>Quando</th>
+                <th>De</th>
+                <th>Para</th>
+                <th>Descrição</th>
+              </tr>
             </thead>
             <tbody>
               {statusLogs.map((log) => (
                 <tr key={log.id}>
                   <td>{formatDateTime(log.changedAt)}</td>
-                  <td>{log.previousStatusLabel || '—'}</td>
+                  <td>{log.previousStatusLabel || "—"}</td>
                   <td>{log.newStatusLabel}</td>
                   <td>{log.description}</td>
                 </tr>
@@ -148,9 +219,19 @@ function FileCard({ title, empty, onDownload, children }) {
     <div className="card">
       <div className="row-between">
         <h2 style={{ margin: 0, fontSize: 18 }}>{title}</h2>
-        {!empty && <button className="btn btn-ghost btn-sm" onClick={onDownload}>Abrir PDF</button>}
+        {!empty && (
+          <button className="btn btn-ghost btn-sm" onClick={onDownload}>
+            Abrir PDF
+          </button>
+        )}
       </div>
-      {empty ? <p className="muted" style={{ marginBottom: 0 }}>Ainda não enviado.</p> : children}
+      {empty ? (
+        <p className="muted" style={{ marginBottom: 0 }}>
+          Ainda não enviado.
+        </p>
+      ) : (
+        children
+      )}
     </div>
   );
 }

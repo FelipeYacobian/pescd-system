@@ -1,9 +1,18 @@
-import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { api, openAuthenticatedFile } from '../../api/client.js';
-import { formatDateTime, GRADE_OPTIONS } from '../../utils/format.js';
-import { ErrorMessage, Loading, SuccessMessage, StatusBadge } from '../../components/Feedback.jsx';
-import { InfoGrid, StatusTimeline, SectionTitle } from '../../components/DataGrid.jsx';
+import { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { api, openAuthenticatedFile } from "../../api/client.js";
+import { formatDateTime, GRADE_OPTIONS } from "../../utils/format.js";
+import {
+  ErrorMessage,
+  Loading,
+  SuccessMessage,
+  StatusBadge,
+} from "../../components/Feedback.jsx";
+import {
+  InfoGrid,
+  StatusTimeline,
+  SectionTitle,
+} from "../../components/DataGrid.jsx";
 
 // PS.02 (aprovar plano) e PS.03 (aprovar relatório) do professor supervisor.
 // Espelha as telas approve-plan.html e approve-report.html.
@@ -14,10 +23,14 @@ export default function SupervisorEnrollmentPage() {
   const [detail, setDetail] = useState(null);
   const [workPlan, setWorkPlan] = useState(null);
   const [report, setReport] = useState(null);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  const [planParecer, setPlanParecer] = useState('');
-  const [reportForm, setReportForm] = useState({ parecer: '', frequencia: '', notaSugestao: '' });
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [planParecer, setPlanParecer] = useState("");
+  const [reportForm, setReportForm] = useState({
+    parecer: "",
+    frequencia: "",
+    notaSugestao: "",
+  });
   const [busy, setBusy] = useState(false);
 
   async function load() {
@@ -34,47 +47,87 @@ export default function SupervisorEnrollmentPage() {
       setError(e.message);
     }
   }
-  useEffect(() => { load(); }, [offerId, studentId]);
+  useEffect(() => {
+    load();
+  }, [offerId, studentId]);
 
   async function approvePlan(event) {
     event.preventDefault();
-    setError(''); setMessage(''); setBusy(true);
+    setError("");
+    setMessage("");
+    setBusy(true);
     try {
       await api.post(`${base}/work-plan/approve`, { parecer: planParecer });
-      setMessage('Plano de trabalho aprovado.');
-      setPlanParecer('');
+      setMessage("Plano de trabalho aprovado.");
+      setPlanParecer("");
       await load();
-    } catch (err) { setError(err.message); } finally { setBusy(false); }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   // Mud2 (PS.04): reprovar o plano com o mesmo parecer; o aluno pode reenviar.
   async function rejectPlan() {
-    setError(''); setMessage('');
+    setError("");
+    setMessage("");
     if (!planParecer.trim()) {
-      setError('Escreva o parecer explicando o motivo da reprovação.');
+      setError("Escreva o parecer explicando o motivo da reprovação.");
       return;
     }
     setBusy(true);
     try {
       await api.post(`${base}/work-plan/reject`, { parecer: planParecer });
-      setMessage('Plano de trabalho reprovado. O aluno foi liberado para reenviar o plano.');
-      setPlanParecer('');
+      setMessage(
+        "Plano de trabalho reprovado. O aluno foi liberado para reenviar o plano.",
+      );
+      setPlanParecer("");
       await load();
-    } catch (err) { setError(err.message); } finally { setBusy(false); }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function approveReport(event) {
     event.preventDefault();
-    setError(''); setMessage(''); setBusy(true);
+    setError("");
+    setMessage("");
+    setBusy(true);
     try {
       await api.post(`${base}/report/approve`, {
         parecer: reportForm.parecer,
         frequencia: Number(reportForm.frequencia),
         notaSugestao: reportForm.notaSugestao,
       });
-      setMessage('Relatório aprovado.');
+      setMessage("Relatório aprovado.");
       await load();
-    } catch (err) { setError(err.message); } finally { setBusy(false); }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function rejectReport() {
+    setError("");
+    setMessage("");
+    if (!reportForm.parecer.trim()) {
+      setError("Escreva o parecer explicando o motivo da reprovação.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.post(`${base}/report/reject`, { parecer: reportForm.parecer });
+      setMessage("Relatório reprovado. O aluno foi liberado para reenviá-lo.");
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (!detail && !error) return <Loading />;
@@ -88,9 +141,14 @@ export default function SupervisorEnrollmentPage() {
       <div className="page-header">
         <div>
           <h1>{enrollment.student.fullName}</h1>
-          <p>{offer.name} · <StatusBadge label={enrollment.statusLabel} status={status} /></p>
+          <p>
+            {offer.name} ·{" "}
+            <StatusBadge label={enrollment.statusLabel} status={status} />
+          </p>
         </div>
-        <Link className="btn btn-ghost" to="/professor/supervisor">Voltar</Link>
+        <Link className="btn btn-ghost" to="/professor/supervisor">
+          Voltar
+        </Link>
       </div>
 
       <ErrorMessage>{error}</ErrorMessage>
@@ -100,14 +158,22 @@ export default function SupervisorEnrollmentPage() {
       {workPlan && (
         <div className="card">
           <SectionTitle>Plano de trabalho (enviado pelo aluno)</SectionTitle>
-          <InfoGrid items={[
-            { label: 'Código da disciplina', value: workPlan.disciplineCode },
-            { label: 'Nome da disciplina', value: workPlan.disciplineName },
-            { label: 'Curso', value: workPlan.disciplineCourse, span2: true },
-            { label: 'Enviado em', value: formatDateTime(workPlan.submittedAt) },
-          ]} />
-          <button className="btn btn-ghost btn-sm" style={{ marginTop: 12 }}
-            onClick={() => openAuthenticatedFile(`${base}/work-plan/download`)}>
+          <InfoGrid
+            items={[
+              { label: "Código da disciplina", value: workPlan.disciplineCode },
+              { label: "Nome da disciplina", value: workPlan.disciplineName },
+              { label: "Curso", value: workPlan.disciplineCourse, span2: true },
+              {
+                label: "Enviado em",
+                value: formatDateTime(workPlan.submittedAt),
+              },
+            ]}
+          />
+          <button
+            className="btn btn-ghost btn-sm"
+            style={{ marginTop: 12 }}
+            onClick={() => openAuthenticatedFile(`${base}/work-plan/download`)}
+          >
             📄 Visualizar PDF do Plano
           </button>
         </div>
@@ -117,30 +183,55 @@ export default function SupervisorEnrollmentPage() {
       {report && (
         <div className="card">
           <SectionTitle>Relatório final (enviado pelo aluno)</SectionTitle>
-          <InfoGrid items={[
-            { label: 'Frequência indicada pelo aluno', value: `${report.frequency}%` },
-            { label: 'Enviado em', value: formatDateTime(report.submittedAt) },
-          ]} />
-          <button className="btn btn-ghost btn-sm" style={{ marginTop: 12 }}
-            onClick={() => openAuthenticatedFile(`${base}/report/download`)}>
+          <InfoGrid
+            items={[
+              {
+                label: "Frequência indicada pelo aluno",
+                value: `${report.frequency}%`,
+              },
+              {
+                label: "Enviado em",
+                value: formatDateTime(report.submittedAt),
+              },
+            ]}
+          />
+          <button
+            className="btn btn-ghost btn-sm"
+            style={{ marginTop: 12 }}
+            onClick={() => openAuthenticatedFile(`${base}/report/download`)}
+          >
             📄 Visualizar PDF do Relatório
           </button>
         </div>
       )}
 
       {/* PS.02 — aprovar plano */}
-      {status === 'PLANO_ENVIADO' && (
+      {status === "PLANO_ENVIADO" && (
         <div className="card" style={{ maxWidth: 720 }}>
-          <SectionTitle>Parecer do supervisor (PS.02 aprovar / PS.04 reprovar plano)</SectionTitle>
+          <SectionTitle>
+            Parecer do supervisor (PS.02 aprovar / PS.04 reprovar plano)
+          </SectionTitle>
           <form onSubmit={approvePlan}>
             <div className="form-group">
               <label>Parecer *</label>
-              <textarea rows={4} value={planParecer} onChange={(e) => setPlanParecer(e.target.value)}
-                placeholder="Descreva seu parecer sobre o plano de trabalho…" required />
+              <textarea
+                rows={4}
+                value={planParecer}
+                onChange={(e) => setPlanParecer(e.target.value)}
+                placeholder="Descreva seu parecer sobre o plano de trabalho…"
+                required
+              />
             </div>
             <div className="form-actions">
-              <button className="btn" type="submit" disabled={busy}>✓ Aprovar plano</button>
-              <button className="btn btn-danger" type="button" disabled={busy} onClick={rejectPlan}>
+              <button className="btn" type="submit" disabled={busy}>
+                ✓ Aprovar plano
+              </button>
+              <button
+                className="btn btn-danger"
+                type="button"
+                disabled={busy}
+                onClick={rejectPlan}
+              >
                 ✗ Reprovar plano
               </button>
             </div>
@@ -149,32 +240,72 @@ export default function SupervisorEnrollmentPage() {
       )}
 
       {/* PS.03 — aprovar relatório */}
-      {status === 'RELATORIO_ENVIADO' && (
+      {status === "RELATORIO_ENVIADO" && (
         <div className="card" style={{ maxWidth: 720 }}>
-          <SectionTitle>Parecer do supervisor (PS.03 — aprovar relatório)</SectionTitle>
+          <SectionTitle>
+            Parecer do supervisor (PS.03 aprovar / PS.05 reprovar relatório)
+          </SectionTitle>
           <form onSubmit={approveReport}>
             <div className="form-group">
               <label>Parecer *</label>
-              <textarea rows={4} value={reportForm.parecer}
-                onChange={(e) => setReportForm((p) => ({ ...p, parecer: e.target.value }))}
-                placeholder="Descreva seu parecer sobre o relatório final…" required />
+              <textarea
+                rows={4}
+                value={reportForm.parecer}
+                onChange={(e) =>
+                  setReportForm((p) => ({ ...p, parecer: e.target.value }))
+                }
+                placeholder="Descreva seu parecer sobre o relatório final…"
+                required
+              />
             </div>
             <div className="form-row">
               <div className="form-group">
                 <label>Frequência confirmada (%) *</label>
-                <input type="number" min="0" max="100" value={reportForm.frequencia}
-                  onChange={(e) => setReportForm((p) => ({ ...p, frequencia: e.target.value }))} required />
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={reportForm.frequencia}
+                  onChange={(e) =>
+                    setReportForm((p) => ({ ...p, frequencia: e.target.value }))
+                  }
+                  required
+                />
               </div>
               <div className="form-group">
                 <label>Sugestão de nota *</label>
-                <select value={reportForm.notaSugestao}
-                  onChange={(e) => setReportForm((p) => ({ ...p, notaSugestao: e.target.value }))} required>
+                <select
+                  value={reportForm.notaSugestao}
+                  onChange={(e) =>
+                    setReportForm((p) => ({
+                      ...p,
+                      notaSugestao: e.target.value,
+                    }))
+                  }
+                  required
+                >
                   <option value="">— Selecione —</option>
-                  {GRADE_OPTIONS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+                  {GRADE_OPTIONS.map((g) => (
+                    <option key={g.value} value={g.value}>
+                      {g.label}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
-            <button className="btn" type="submit" disabled={busy}>✓ Aprovar relatório</button>
+            <div className="form-actions">
+              <button className="btn" type="submit" disabled={busy}>
+                ✓ Aprovar relatório
+              </button>
+              <button
+                className="btn btn-danger"
+                type="button"
+                disabled={busy}
+                onClick={rejectReport}
+              >
+                ✗ Reprovar relatório
+              </button>
+            </div>
           </form>
         </div>
       )}

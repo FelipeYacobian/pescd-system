@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -203,7 +204,10 @@ public class StudentOfferService {
     public void submitReport(Long offerStudentId, String username, ReportForm form) {
         OfferStudent enrollment = getEnrollment(offerStudentId, username);
         requireOfferInProgress(enrollment);
-        requireStatus(enrollment, StudentOfferStatus.PLANO_APROVADO);
+        boolean resubmission = enrollment.getStatus() == StudentOfferStatus.RELATORIO_REPROVADO;
+        if (!resubmission) {
+            requireStatus(enrollment, StudentOfferStatus.PLANO_APROVADO);
+        }
 
         byte[] content = readPdf(form.getFile());
 
@@ -215,9 +219,16 @@ public class StudentOfferService {
         report.setContentType(form.getFile().getContentType());
         report.setFileFid(storageService.store(content, form.getFile().getOriginalFilename(),
                 form.getFile().getContentType()));
+        report.setSubmittedAt(LocalDateTime.now());
+        report.setSupervisorParecer(null);
+        report.setSupervisorFrequencia(null);
+        report.setSupervisorNotaSugestao(null);
+        report.setSupervisorApprovedAt(null);
+        report.setSupervisorRejectedAt(null);
         reportRepository.save(report);
 
-        changeStatus(enrollment, StudentOfferStatus.RELATORIO_ENVIADO, "Relatório final enviado");
+        changeStatus(enrollment, StudentOfferStatus.RELATORIO_ENVIADO,
+                resubmission ? "Relatório reenviado após reprovação" : "Relatório final enviado");
     }
 
     private void changeStatus(OfferStudent enrollment, StudentOfferStatus newStatus, String description) {

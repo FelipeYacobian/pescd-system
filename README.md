@@ -1,6 +1,6 @@
 # PESCD System
 
-Este é um fork do repositório do sistema PESCD: [lucasmd30/pescd-system](https://github.com/lucasmd30/pescd-system/), originalmente desenvolvido no contexto da disciplina de Desenvolvimento de Software para Web 1 (2026/1 - prof. André T. Endo). 
+Este é um fork do repositório do sistema PESCD: [lucasmd30/pescd-system](https://github.com/lucasmd30/pescd-system/), originalmente desenvolvido no contexto da disciplina de Desenvolvimento de Software para Web 1 (2026/1 - prof. André T. Endo).
 
 As contribuições originais de cada participante são listadas em [`CONTRIBUICOES-ORIGINAIS.md`](CONTRIBUICOES-ORIGINAIS.md).
 
@@ -53,13 +53,13 @@ npx playwright show-report     # relatório HTML
 Os arquivos PDF (plano de trabalho, documentação e relatório) **não são mais
 gravados como binário (`bytea`) no PostgreSQL**. Eles passam a ser enviados ao
 [SeaweedFS](https://github.com/seaweedfs/seaweedfs#quick-start); no banco
-relacional guardamos apenas o identificador retornado (o *fid*, ex.:
+relacional guardamos apenas o identificador retornado (o _fid_, ex.:
 `3,01637037d6`) na coluna `file_fid` das tabelas `work_plans`, `documentations`
 e `reports`. O acesso é encapsulado em `SeaweedFsStorageService`
 (`/dir/assign` → upload no volume → `/dir/lookup` → leitura).
 
 > **Migração de banco existente:** como o `spring.jpa.hibernate.ddl-auto=update`
-> apenas *adiciona* a coluna `file_fid` e não remove a antiga `file_content`
+> apenas _adiciona_ a coluna `file_fid` e não remove a antiga `file_content`
 > (que era `NOT NULL`), um banco já populado antes desta mudança precisa
 > descartar a coluna antiga (ou ser recriado). Em bancos de desenvolvimento,
 > basta recriar o schema; alternativamente:
@@ -70,9 +70,9 @@ e `reports`. O acesso é encapsulado em `SeaweedFsStorageService`
 > ALTER TABLE reports        DROP COLUMN file_content;
 > ```
 
-> **Banco criado antes da Mud2 (status `PLANO_REPROVADO`):** o Hibernate gera
-> restrições `CHECK` com os valores do enum nas colunas de status, e o
-> `ddl-auto=update` não as atualiza. A classe `config/StatusConstraintMigration`
-> remove automaticamente, ao subir a API, as restrições antigas que não conhecem o
-> novo status (aparece no log: "Mud2: removida a restrição antiga ..."). Bancos
-> novos não são afetados.
+> **Banco criado antes da Mud2/Mud3 (status `PLANO_REPROVADO` ou
+> `RELATORIO_REPROVADO`):** o Hibernate gera restrições `CHECK` com os valores do
+> enum nas colunas de status, e o `ddl-auto=update` não as atualiza. A classe
+> `config/StatusConstraintMigration` remove automaticamente, ao subir a API, as
+> restrições antigas que não conhecem todos os status (aparece no log:
+> "Mud3: removida a restrição antiga ..."). Bancos novos não são afetados.

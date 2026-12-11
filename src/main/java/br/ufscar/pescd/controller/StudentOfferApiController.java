@@ -153,10 +153,6 @@ public class StudentOfferApiController {
     }
 
     private ResponseEntity<byte[]> pdfResponse(String fileName, byte[] content) {
-        String safeName = fileName != null ? fileName : "arquivo.pdf";
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + safeName + "\"")
-                .body(content);
+        return PdfResponse.inline(fileName, content);
     }
 }

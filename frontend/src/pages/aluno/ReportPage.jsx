@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { api, openAuthenticatedFile } from '../../api/client.js';
-import { formatDateTime } from '../../utils/format.js';
-import { ErrorMessage, Loading } from '../../components/Feedback.jsx';
+import { useEffect, useRef, useState } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { api, openAuthenticatedFile } from "../../api/client.js";
+import { formatDateTime } from "../../utils/format.js";
+import { ErrorMessage, Loading } from "../../components/Feedback.jsx";
 
 // AL.04 - Envio do relatório final (frequência 0-100, PDF <= 5MB), com leitura
 // do plano de trabalho e do histórico de status.
@@ -11,26 +11,29 @@ export default function ReportPage() {
   const navigate = useNavigate();
   const fileRef = useRef(null);
   const [data, setData] = useState(null);
-  const [frequency, setFrequency] = useState('');
-  const [error, setError] = useState('');
+  const [frequency, setFrequency] = useState("");
+  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const base = `/api/aluno/ofertas/${id}`;
 
   useEffect(() => {
-    api.get(base).then(setData).catch((e) => setError(e.message));
+    api
+      .get(base)
+      .then(setData)
+      .catch((e) => setError(e.message));
   }, [id]);
 
   async function handleSubmit(event) {
     event.preventDefault();
-    setError('');
+    setError("");
     setSubmitting(true);
     try {
       const file = fileRef.current.files[0];
-      if (!file) throw new Error('Selecione o arquivo PDF do relatório.');
+      if (!file) throw new Error("Selecione o arquivo PDF do relatório.");
       const form = new FormData();
-      form.append('frequency', frequency);
-      form.append('file', file);
+      form.append("frequency", frequency);
+      form.append("file", file);
       await api.postForm(`${base}/relatorio`, form);
       navigate(`/aluno/ofertas/${id}`);
     } catch (err) {
@@ -43,7 +46,7 @@ export default function ReportPage() {
   if (!data && !error) return <Loading />;
   if (!data) return <ErrorMessage>{error}</ErrorMessage>;
 
-  const { workPlan, statusLogs } = data;
+  const { workPlan, report, statusLogs } = data;
 
   return (
     <div>
@@ -52,20 +55,38 @@ export default function ReportPage() {
           <h1>Enviar relatório final</h1>
           <p>AL.04 — frequência (0–100) e PDF de até 5 MB.</p>
         </div>
-        <Link className="btn btn-ghost" to={`/aluno/ofertas/${id}`}>Voltar</Link>
+        <Link className="btn btn-ghost" to={`/aluno/ofertas/${id}`}>
+          Voltar
+        </Link>
       </div>
 
       {workPlan && (
         <div className="card">
           <div className="row-between">
-            <h2 style={{ margin: 0, fontSize: 18 }}>Plano de trabalho aprovado</h2>
-            <button className="btn btn-ghost btn-sm" onClick={() => openAuthenticatedFile(`${base}/plano/arquivo`)}>
+            <h2 style={{ margin: 0, fontSize: 18 }}>
+              Plano de trabalho aprovado
+            </h2>
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={() => openAuthenticatedFile(`${base}/plano/arquivo`)}
+            >
               Abrir PDF
             </button>
           </div>
           <p className="muted" style={{ marginBottom: 0 }}>
-            {workPlan.disciplineCode} — {workPlan.disciplineName} · {workPlan.disciplineCourse}
+            {workPlan.disciplineCode} — {workPlan.disciplineName} ·{" "}
+            {workPlan.disciplineCourse}
           </p>
+        </div>
+      )}
+
+      {report?.supervisorRejectedAt && (
+        <div className="alert alert-error">
+          <strong>Relatório reprovado pelo supervisor</strong>
+          <br />
+          Parecer: {report.supervisorParecer}
+          <br />
+          Envie uma versão corrigida para nova análise.
         </div>
       )}
 
@@ -85,11 +106,20 @@ export default function ReportPage() {
           </div>
           <div className="form-group">
             <label>Arquivo (PDF) *</label>
-            <input type="file" accept="application/pdf,.pdf" ref={fileRef} required />
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              ref={fileRef}
+              required
+            />
           </div>
           <div className="form-actions">
             <button className="btn" type="submit" disabled={submitting}>
-              {submitting ? 'Enviando…' : 'Enviar relatório'}
+              {submitting
+                ? "Enviando…"
+                : report?.supervisorRejectedAt
+                  ? "Reenviar relatório"
+                  : "Enviar relatório"}
             </button>
           </div>
         </form>
@@ -102,13 +132,18 @@ export default function ReportPage() {
         ) : (
           <table>
             <thead>
-              <tr><th>Quando</th><th>De</th><th>Para</th><th>Descrição</th></tr>
+              <tr>
+                <th>Quando</th>
+                <th>De</th>
+                <th>Para</th>
+                <th>Descrição</th>
+              </tr>
             </thead>
             <tbody>
               {statusLogs.map((log) => (
                 <tr key={log.id}>
                   <td>{formatDateTime(log.changedAt)}</td>
-                  <td>{log.previousStatusLabel || '—'}</td>
+                  <td>{log.previousStatusLabel || "—"}</td>
                   <td>{log.newStatusLabel}</td>
                   <td>{log.description}</td>
                 </tr>

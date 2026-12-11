@@ -457,11 +457,12 @@ class OfferApiMapperTest {
         relatorio.setSupervisorFrequencia(90);
         relatorio.setSupervisorNotaSugestao(GradeOption.B);
         relatorio.setSupervisorApprovedAt(ENVIO.plusDays(1));
+        relatorio.setSupervisorRejectedAt(null);
         relatorio.setResponsavelParecer("Parecer R");
 
         assertThat(mapper.toReportDetails(relatorio)).isEqualTo(new ReportDetailsResponse(
                 33L, 95, "relatorio.pdf", "application/pdf", ENVIO,
-                "Parecer S", 90, GradeOption.B, "B — Bom", ENVIO.plusDays(1),
+                "Parecer S", 90, GradeOption.B, "B — Bom", ENVIO.plusDays(1), null,
                 "Parecer R", 85, GradeOption.A, "A — Excelente", APROVACAO));
     }
 

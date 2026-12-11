@@ -1,309 +1,438 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title th:text="#{approveReport.title}">Aprovar Relatório</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f5f7fa;
-            margin: 0;
-            color: #1f2937;
-        }
+    <head>
+        <meta charset="UTF-8" />
+        <title th:text="#{approveReport.title}">Aprovar Relatório</title>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                background: #f5f7fa;
+                margin: 0;
+                color: #1f2937;
+            }
 
-        .container {
-            max-width: 820px;
-            margin: 48px auto;
-            background: white;
-            border-radius: 16px;
-            padding: 36px;
-            box-shadow: 0 12px 32px rgba(15, 23, 42, .08);
-        }
+            .container {
+                max-width: 820px;
+                margin: 48px auto;
+                background: white;
+                border-radius: 16px;
+                padding: 36px;
+                box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+            }
 
-        h1 { font-size: 20px; margin: 0 0 4px; }
+            h1 {
+                font-size: 20px;
+                margin: 0 0 4px;
+            }
 
-        .subtitle {
-            color: #6b7280;
-            font-size: 14px;
-            margin: 0 0 28px;
-        }
+            .subtitle {
+                color: #6b7280;
+                font-size: 14px;
+                margin: 0 0 28px;
+            }
 
-        .section-title {
-            font-size: 12px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .05em;
-            color: #6b7280;
-            margin: 28px 0 10px;
-            padding-bottom: 6px;
-            border-bottom: 1px solid #f1f5f9;
-        }
+            .section-title {
+                font-size: 12px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                color: #6b7280;
+                margin: 28px 0 10px;
+                padding-bottom: 6px;
+                border-bottom: 1px solid #f1f5f9;
+            }
 
-        .info-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            background: #f8fafc;
-            border: 1px solid #e5e7eb;
-            border-radius: 10px;
-            padding: 16px;
-        }
+            .info-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+                background: #f8fafc;
+                border: 1px solid #e5e7eb;
+                border-radius: 10px;
+                padding: 16px;
+            }
 
-        .info-item label {
-            display: block;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .04em;
-            color: #9ca3af;
-            margin-bottom: 2px;
-        }
+            .info-item label {
+                display: block;
+                font-size: 11px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                color: #9ca3af;
+                margin-bottom: 2px;
+            }
 
-        .info-item span {
-            font-size: 14px;
-            color: #111827;
-        }
+            .info-item span {
+                font-size: 14px;
+                color: #111827;
+            }
 
-        .pdf-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            margin-top: 12px;
-            background: #f1f5f9;
-            border: 1px solid #e2e8f0;
-            padding: 9px 14px;
-            border-radius: 8px;
-            text-decoration: none;
-            color: #1976d2;
-            font-size: 13px;
-            font-weight: 600;
-        }
+            .pdf-link {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                margin-top: 12px;
+                background: #f1f5f9;
+                border: 1px solid #e2e8f0;
+                padding: 9px 14px;
+                border-radius: 8px;
+                text-decoration: none;
+                color: #1976d2;
+                font-size: 13px;
+                font-weight: 600;
+            }
 
-        .pdf-link:hover { background: #e2e8f0; }
+            .pdf-link:hover {
+                background: #e2e8f0;
+            }
 
-        /* Histórico de status */
-        .log-list {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-        }
+            /* Histórico de status */
+            .log-list {
+                list-style: none;
+                padding: 0;
+                margin: 0;
+            }
 
-        .log-list li {
-            display: flex;
-            align-items: flex-start;
-            gap: 12px;
-            padding: 10px 0;
-            border-bottom: 1px solid #f1f5f9;
-            font-size: 13px;
-        }
+            .log-list li {
+                display: flex;
+                align-items: flex-start;
+                gap: 12px;
+                padding: 10px 0;
+                border-bottom: 1px solid #f1f5f9;
+                font-size: 13px;
+            }
 
-        .log-list li:last-child { border-bottom: none; }
+            .log-list li:last-child {
+                border-bottom: none;
+            }
 
-        .log-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #1976d2;
-            margin-top: 5px;
-            flex-shrink: 0;
-        }
+            .log-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: #1976d2;
+                margin-top: 5px;
+                flex-shrink: 0;
+            }
 
-        .log-date { color: #6b7280; font-size: 12px; }
+            .log-date {
+                color: #6b7280;
+                font-size: 12px;
+            }
 
-        /* Formulário */
-        .form-group { margin-top: 18px; }
+            /* Formulário */
+            .form-group {
+                margin-top: 18px;
+            }
 
-        .form-group label {
-            display: block;
-            font-size: 14px;
-            font-weight: 600;
-            margin-bottom: 6px;
-        }
+            .form-group label {
+                display: block;
+                font-size: 14px;
+                font-weight: 600;
+                margin-bottom: 6px;
+            }
 
-        textarea, select, input[type="number"] {
-            width: 100%;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
-            padding: 10px 12px;
-            font-size: 14px;
-            box-sizing: border-box;
-            font-family: Arial, sans-serif;
-        }
+            textarea,
+            select,
+            input[type="number"] {
+                width: 100%;
+                border: 1px solid #d1d5db;
+                border-radius: 8px;
+                padding: 10px 12px;
+                font-size: 14px;
+                box-sizing: border-box;
+                font-family: Arial, sans-serif;
+            }
 
-        textarea { resize: vertical; min-height: 110px; }
+            textarea {
+                resize: vertical;
+                min-height: 110px;
+            }
 
-        textarea:focus, select:focus, input[type="number"]:focus {
-            outline: none;
-            border-color: #1976d2;
-            box-shadow: 0 0 0 3px rgba(25,118,210,.15);
-        }
+            textarea:focus,
+            select:focus,
+            input[type="number"]:focus {
+                outline: none;
+                border-color: #1976d2;
+                box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.15);
+            }
 
-        .form-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 16px;
-        }
+            .form-row {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 16px;
+            }
 
-        .error {
-            color: #dc2626;
-            font-size: 12px;
-            margin-top: 4px;
-        }
+            .error {
+                color: #dc2626;
+                font-size: 12px;
+                margin-top: 4px;
+            }
 
-        .actions {
-            display: flex;
-            gap: 12px;
-            margin-top: 28px;
-        }
+            .actions {
+                display: flex;
+                gap: 12px;
+                margin-top: 28px;
+            }
 
-        .btn {
-            padding: 11px 22px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 600;
-            border: none;
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-block;
-        }
+            .btn {
+                padding: 11px 22px;
+                border-radius: 8px;
+                font-size: 14px;
+                font-weight: 600;
+                border: none;
+                cursor: pointer;
+                text-decoration: none;
+                display: inline-block;
+            }
 
-        .btn-primary   { background: #1976d2; color: white; }
-        .btn-secondary { background: #e5e7eb; color: #111827; }
-        .btn-primary:hover   { background: #1565c0; }
-        .btn-secondary:hover { background: #d1d5db; }
+            .btn-primary {
+                background: #1976d2;
+                color: white;
+            }
+            .btn-secondary {
+                background: #e5e7eb;
+                color: #111827;
+            }
+            .btn-danger {
+                background: #dc2626;
+                color: white;
+            }
+            .btn-primary:hover {
+                background: #1565c0;
+            }
+            .btn-secondary:hover {
+                background: #d1d5db;
+            }
+            .btn-danger:hover {
+                background: #b91c1c;
+            }
 
-        .alert-success {
-            background: #dcfce7;
-            color: #166534;
-            border: 1px solid #bbf7d0;
-            border-radius: 8px;
-            padding: 12px 16px;
-            margin-bottom: 20px;
-            font-size: 14px;
-        }
-    </style>
-</head>
-<body>
+            .alert-success {
+                background: #dcfce7;
+                color: #166534;
+                border: 1px solid #bbf7d0;
+                border-radius: 8px;
+                padding: 12px 16px;
+                margin-bottom: 20px;
+                font-size: 14px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div
+                th:if="${successMessage}"
+                class="alert-success"
+                th:text="${successMessage}"
+            ></div>
 
-<div class="container">
+            <h1 th:text="#{approveReport.heading}">Aprovar Relatório Final</h1>
+            <p
+                class="subtitle"
+                th:text="#{approveReport.subtitle(${offerStudent.student.fullName}, ${offerStudent.offer.name})}"
+            ></p>
 
-    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
-
-    <h1 th:text="#{approveReport.heading}">Aprovar Relatório Final</h1>
-    <p class="subtitle"
-       th:text="#{approveReport.subtitle(${offerStudent.student.fullName}, ${offerStudent.offer.name})}">
-    </p>
-
-    <!-- Dados do Plano de Trabalho -->
-    <div class="section-title" th:text="#{approveReport.section.plan}">Plano de Trabalho (enviado pelo aluno)</div>
-    <div class="info-grid">
-        <div class="info-item">
-            <label th:text="#{approveReport.label.disciplineCode}">Código da Disciplina</label>
-            <span th:text="${workPlan.disciplineCode}"></span>
-        </div>
-        <div class="info-item">
-            <label th:text="#{approveReport.label.disciplineName}">Nome da Disciplina</label>
-            <span th:text="${workPlan.disciplineName}"></span>
-        </div>
-        <div class="info-item" style="grid-column: span 2;">
-            <label th:text="#{approveReport.label.course}">Curso</label>
-            <span th:text="${workPlan.disciplineCourse}"></span>
-        </div>
-    </div>
-    <a class="pdf-link"
-       th:href="@{/professor/supervisor/ofertas/{oId}/alunos/{sId}/plano/download(oId=${offerStudent.offer.id}, sId=${offerStudent.student.id})}"
-       target="_blank" th:text="#{approveReport.viewPlanPdf}">
-        📄 Visualizar PDF do Plano
-    </a>
-
-    <!-- Dados do Relatório -->
-    <div class="section-title" th:text="#{approveReport.section.report}">Relatório Final (enviado pelo aluno)</div>
-    <div class="info-grid">
-        <div class="info-item">
-            <label th:text="#{approveReport.label.studentFrequency}">Frequência indicada pelo aluno</label>
-            <span th:text="${report.frequency} + '%'"></span>
-        </div>
-        <div class="info-item">
-            <label th:text="#{approveReport.label.submittedAt}">Enviado em</label>
-            <span th:text="${#temporals.format(report.submittedAt, 'dd/MM/yyyy HH:mm')}"></span>
-        </div>
-    </div>
-    <a class="pdf-link"
-       th:href="@{/professor/supervisor/ofertas/{oId}/alunos/{sId}/relatorio/download(oId=${offerStudent.offer.id}, sId=${offerStudent.student.id})}"
-       target="_blank" th:text="#{approveReport.viewReportPdf}">
-        📄 Visualizar PDF do Relatório
-    </a>
-
-    <!-- Histórico de status -->
-    <div class="section-title" th:text="#{approveReport.statusHistory}">Histórico de Status</div>
-    <ul class="log-list">
-        <li th:each="log : ${statusLogs}">
-            <span class="log-dot"></span>
-            <div>
-                <strong th:text="${#messages.msg('studentStatus.' + log.newStatus.name())}"></strong>
-                <span th:if="${log.description != null}"
-                      th:text="' — ' + ${log.description}"></span>
-                <br>
-                <span class="log-date"
-                      th:text="${#temporals.format(log.changedAt, 'dd/MM/yyyy HH:mm')}">
-                </span>
+            <!-- Dados do Plano de Trabalho -->
+            <div class="section-title" th:text="#{approveReport.section.plan}">
+                Plano de Trabalho (enviado pelo aluno)
             </div>
-        </li>
-        <li th:if="${#lists.isEmpty(statusLogs)}" style="color:#9ca3af;" th:text="#{common.noHistory}">
-            Nenhum histórico registrado.
-        </li>
-    </ul>
+            <div class="info-grid">
+                <div class="info-item">
+                    <label th:text="#{approveReport.label.disciplineCode}"
+                        >Código da Disciplina</label
+                    >
+                    <span th:text="${workPlan.disciplineCode}"></span>
+                </div>
+                <div class="info-item">
+                    <label th:text="#{approveReport.label.disciplineName}"
+                        >Nome da Disciplina</label
+                    >
+                    <span th:text="${workPlan.disciplineName}"></span>
+                </div>
+                <div class="info-item" style="grid-column: span 2">
+                    <label th:text="#{approveReport.label.course}">Curso</label>
+                    <span th:text="${workPlan.disciplineCourse}"></span>
+                </div>
+            </div>
+            <a
+                class="pdf-link"
+                th:href="@{/professor/supervisor/ofertas/{oId}/alunos/{sId}/plano/download(oId=${offerStudent.offer.id}, sId=${offerStudent.student.id})}"
+                target="_blank"
+                th:text="#{approveReport.viewPlanPdf}"
+            >
+                📄 Visualizar PDF do Plano
+            </a>
 
-    <!-- Formulário de aprovação -->
-    <div class="section-title" th:text="#{approveReport.section.opinion}">Parecer do Supervisor</div>
+            <!-- Dados do Relatório -->
+            <div
+                class="section-title"
+                th:text="#{approveReport.section.report}"
+            >
+                Relatório Final (enviado pelo aluno)
+            </div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <label th:text="#{approveReport.label.studentFrequency}"
+                        >Frequência indicada pelo aluno</label
+                    >
+                    <span th:text="${report.frequency} + '%'"></span>
+                </div>
+                <div class="info-item">
+                    <label th:text="#{approveReport.label.submittedAt}"
+                        >Enviado em</label
+                    >
+                    <span
+                        th:text="${#temporals.format(report.submittedAt, 'dd/MM/yyyy HH:mm')}"
+                    ></span>
+                </div>
+            </div>
+            <a
+                class="pdf-link"
+                th:href="@{/professor/supervisor/ofertas/{oId}/alunos/{sId}/relatorio/download(oId=${offerStudent.offer.id}, sId=${offerStudent.student.id})}"
+                target="_blank"
+                th:text="#{approveReport.viewReportPdf}"
+            >
+                📄 Visualizar PDF do Relatório
+            </a>
 
-    <form th:action="@{/professor/supervisor/ofertas/{oId}/alunos/{sId}/aprovar-relatorio(oId=${offerStudent.offer.id}, sId=${offerStudent.student.id})}"
-          th:object="${form}"
-          method="post">
+            <!-- Histórico de status -->
+            <div class="section-title" th:text="#{approveReport.statusHistory}">
+                Histórico de Status
+            </div>
+            <ul class="log-list">
+                <li th:each="log : ${statusLogs}">
+                    <span class="log-dot"></span>
+                    <div>
+                        <strong
+                            th:text="${#messages.msg('studentStatus.' + log.newStatus.name())}"
+                        ></strong>
+                        <span
+                            th:if="${log.description != null}"
+                            th:text="' — ' + ${log.description}"
+                        ></span>
+                        <br />
+                        <span
+                            class="log-date"
+                            th:text="${#temporals.format(log.changedAt, 'dd/MM/yyyy HH:mm')}"
+                        >
+                        </span>
+                    </div>
+                </li>
+                <li
+                    th:if="${#lists.isEmpty(statusLogs)}"
+                    style="color: #9ca3af"
+                    th:text="#{common.noHistory}"
+                >
+                    Nenhum histórico registrado.
+                </li>
+            </ul>
 
-        <div class="form-group">
-            <label for="parecer" th:text="#{approveReport.parecer}">Parecer *</label>
-            <textarea id="parecer"
-                      th:field="*{parecer}"
-                      th:placeholder="#{approveReport.parecerPlaceholder}"
-                      placeholder="Descreva seu parecer sobre o relatório final...">
-            </textarea>
-            <p class="error" th:if="${#fields.hasErrors('parecer')}" th:errors="*{parecer}"></p>
-        </div>
-
-        <div class="form-row">
-            <div class="form-group">
-                <label for="frequencia" th:text="#{approveReport.frequency}">Frequência (%) *</label>
-                <input type="number"
-                       id="frequencia"
-                       th:field="*{frequencia}"
-                       min="0" max="100"
-                       th:placeholder="#{approveReport.frequencyPlaceholder}"
-                       placeholder="0 a 100"/>
-                <p class="error" th:if="${#fields.hasErrors('frequencia')}" th:errors="*{frequencia}"></p>
+            <!-- Formulário de aprovação -->
+            <div
+                class="section-title"
+                th:text="#{approveReport.section.opinion}"
+            >
+                Parecer do Supervisor
             </div>
 
-            <div class="form-group">
-                <label for="notaSugestao" th:text="#{approveReport.gradeSuggestion}">Sugestão de Nota *</label>
-                <select id="notaSugestao" th:field="*{notaSugestao}">
-                    <option value="" th:text="#{approveReport.gradeSelect}">— Selecione —</option>
-                    <option th:each="grade : ${gradeOptions}"
-                            th:value="${grade.name()}"
-                            th:text="${#messages.msg('grade.' + grade.name())}">
-                    </option>
-                </select>
-                <p class="error" th:if="${#fields.hasErrors('notaSugestao')}" th:errors="*{notaSugestao}"></p>
-            </div>
+            <form
+                th:action="@{/professor/supervisor/ofertas/{oId}/alunos/{sId}/aprovar-relatorio(oId=${offerStudent.offer.id}, sId=${offerStudent.student.id})}"
+                th:object="${form}"
+                method="post"
+            >
+                <div class="form-group">
+                    <label for="parecer" th:text="#{approveReport.parecer}"
+                        >Parecer *</label
+                    >
+                    <textarea
+                        id="parecer"
+                        th:field="*{parecer}"
+                        th:placeholder="#{approveReport.parecerPlaceholder}"
+                        placeholder="Descreva seu parecer sobre o relatório final..."
+                    >
+                    </textarea>
+                    <p
+                        class="error"
+                        th:if="${#fields.hasErrors('parecer')}"
+                        th:errors="*{parecer}"
+                    ></p>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label
+                            for="frequencia"
+                            th:text="#{approveReport.frequency}"
+                            >Frequência (%) *</label
+                        >
+                        <input
+                            type="number"
+                            id="frequencia"
+                            th:field="*{frequencia}"
+                            min="0"
+                            max="100"
+                            th:placeholder="#{approveReport.frequencyPlaceholder}"
+                            placeholder="0 a 100"
+                        />
+                        <p
+                            class="error"
+                            th:if="${#fields.hasErrors('frequencia')}"
+                            th:errors="*{frequencia}"
+                        ></p>
+                    </div>
+
+                    <div class="form-group">
+                        <label
+                            for="notaSugestao"
+                            th:text="#{approveReport.gradeSuggestion}"
+                            >Sugestão de Nota *</label
+                        >
+                        <select id="notaSugestao" th:field="*{notaSugestao}">
+                            <option
+                                value=""
+                                th:text="#{approveReport.gradeSelect}"
+                            >
+                                — Selecione —
+                            </option>
+                            <option
+                                th:each="grade : ${gradeOptions}"
+                                th:value="${grade.name()}"
+                                th:text="${#messages.msg('grade.' + grade.name())}"
+                            ></option>
+                        </select>
+                        <p
+                            class="error"
+                            th:if="${#fields.hasErrors('notaSugestao')}"
+                            th:errors="*{notaSugestao}"
+                        ></p>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                        th:text="#{approveReport.submit}"
+                    >
+                        ✓ Aprovar Relatório
+                    </button>
+                    <button
+                        type="submit"
+                        class="btn btn-danger"
+                        formnovalidate
+                        th:formaction="@{/professor/supervisor/ofertas/{oId}/alunos/{sId}/reprovar-relatorio(oId=${offerStudent.offer.id}, sId=${offerStudent.student.id})}"
+                    >
+                        ✗ Reprovar Relatório
+                    </button>
+                    <a
+                        th:href="@{/professor/supervisor/dashboard}"
+                        class="btn btn-secondary"
+                        th:text="#{common.cancel}"
+                        >Cancelar</a
+                    >
+                </div>
+            </form>
         </div>
-
-        <div class="actions">
-            <button type="submit" class="btn btn-primary" th:text="#{approveReport.submit}">✓ Aprovar Relatório</button>
-            <a th:href="@{/professor/supervisor/dashboard}" class="btn btn-secondary" th:text="#{common.cancel}">Cancelar</a>
-        </div>
-
-    </form>
-
-</div>
-
-</body>
+    </body>
 </html>

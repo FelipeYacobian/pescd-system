@@ -25,7 +25,8 @@ import java.util.stream.Collectors;
 public class SupervisorProfessorService {
 
     private static final int LOG_DESCRIPTION_MAX = 255;
-    private static final String REJECTION_LOG_PREFIX = "Plano de trabalho reprovado pelo supervisor. Parecer: ";
+    private static final String PLAN_REJECTION_LOG_PREFIX = "Plano de trabalho reprovado pelo supervisor. Parecer: ";
+    private static final String REPORT_REJECTION_LOG_PREFIX = "Relatório reprovado pelo supervisor. Parecer: ";
 
     private final OfferStudentRepository offerStudentRepository;
     private final WorkPlanRepository workPlanRepository;
@@ -139,7 +140,7 @@ public class SupervisorProfessorService {
 
     /** A coluna description do log tem 255 caracteres; pareceres longos são abreviados ali (o texto completo fica no plano). */
     static String rejectionLogDescription(String parecer) {
-        String description = REJECTION_LOG_PREFIX + parecer;
+        String description = PLAN_REJECTION_LOG_PREFIX + parecer;
         return description.length() <= LOG_DESCRIPTION_MAX
                 ? description
                 : description.substring(0, LOG_DESCRIPTION_MAX - 3) + "...";
@@ -180,6 +181,32 @@ public class SupervisorProfessorService {
         OfferStudent os = findEnrollmentForSupervisor(offerId, studentId, professor);
         doApproveReport(os, form);
         return offerApiMapper.toOfferStudentSummary(os);
+    }
+
+    @Transactional
+    public void rejectReport(Long offerId, Long studentId, User professor, String parecer) {
+        requireReportParecer(parecer);
+        doRejectReport(findEnrollmentForSupervisor(offerId, studentId, professor), parecer);
+    }
+
+    @Transactional
+    public OfferStudentSummaryResponse rejectReportForApi(
+            Long offerId,
+            Long studentId,
+            User professor,
+            String parecer
+    ) {
+        requireReportParecer(parecer);
+        OfferStudent os = findEnrollmentForSupervisor(offerId, studentId, professor);
+        doRejectReport(os, parecer);
+        return offerApiMapper.toOfferStudentSummary(os);
+    }
+
+    static String reportRejectionLogDescription(String parecer) {
+        String description = REPORT_REJECTION_LOG_PREFIX + parecer;
+        return description.length() <= LOG_DESCRIPTION_MAX
+                ? description
+                : description.substring(0, LOG_DESCRIPTION_MAX - 3) + "...";
     }
 
     // -------------------------------------------------------------------------
@@ -251,15 +278,37 @@ public class SupervisorProfessorService {
         report.setSupervisorFrequencia(form.getFrequencia());
         report.setSupervisorNotaSugestao(form.getNotaSugestao());
         report.setSupervisorApprovedAt(LocalDateTime.now());
+        report.setSupervisorRejectedAt(null);
         reportRepository.save(report);
 
         changeStatus(os, StudentOfferStatus.RELATORIO_APROVADO_SUPERVISOR,
                 "Relatório aprovado pelo professor supervisor");
     }
 
+    private void doRejectReport(OfferStudent os, String parecer) {
+        requireStatus(os, StudentOfferStatus.RELATORIO_ENVIADO);
+
+        Report report = findReport(os);
+        report.setSupervisorParecer(parecer);
+        report.setSupervisorFrequencia(null);
+        report.setSupervisorNotaSugestao(null);
+        report.setSupervisorApprovedAt(null);
+        report.setSupervisorRejectedAt(LocalDateTime.now());
+        reportRepository.save(report);
+
+        changeStatus(os, StudentOfferStatus.RELATORIO_REPROVADO,
+                reportRejectionLogDescription(parecer));
+    }
+
     private void requireParecer(String parecer) {
         if (parecer == null || parecer.isBlank()) {
             throw new IllegalArgumentException("O parecer é obrigatório para reprovar o plano.");
+        }
+    }
+
+    private void requireReportParecer(String parecer) {
+        if (parecer == null || parecer.isBlank()) {
+            throw new IllegalArgumentException("O parecer é obrigatório para reprovar o relatório.");
         }
     }
 

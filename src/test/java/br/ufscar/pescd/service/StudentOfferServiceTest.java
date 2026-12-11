@@ -13,6 +13,7 @@ import br.ufscar.pescd.entity.Report;
 import br.ufscar.pescd.entity.StatusChangeLog;
 import br.ufscar.pescd.entity.User;
 import br.ufscar.pescd.entity.WorkPlan;
+import br.ufscar.pescd.enums.GradeOption;
 import br.ufscar.pescd.enums.OfferStatus;
 import br.ufscar.pescd.enums.StudentOfferStatus;
 import br.ufscar.pescd.enums.UserRole;
@@ -465,6 +466,37 @@ class StudentOfferServiceTest {
             assertThatThrownBy(() -> service.submitReport(ENROLLMENT_ID, USERNAME, form()))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("Plano reprovado");
+        }
+
+        @Test
+        void reenviaRelatorioReprovadoSubstituindoArquivoELimpandoParecer() {
+            enrollment.setStatus(StudentOfferStatus.RELATORIO_REPROVADO);
+            givenEnrollment();
+            Report rejected = new Report();
+            rejected.setFileFid("1,old");
+            rejected.setSupervisorParecer("Revisar as conclusões");
+            rejected.setSupervisorRejectedAt(LocalDateTime.now().minusHours(1));
+            rejected.setSupervisorFrequencia(80);
+            rejected.setSupervisorNotaSugestao(GradeOption.C);
+            when(reportRepository.findByOfferStudent(enrollment)).thenReturn(Optional.of(rejected));
+            when(storageService.store(any(), anyString(), anyString())).thenReturn("2,new");
+
+            service.submitReport(ENROLLMENT_ID, USERNAME, form());
+
+            verify(storageService).delete("1,old");
+            assertThat(rejected.getFileFid()).isEqualTo("2,new");
+            assertThat(rejected.getSupervisorParecer()).isNull();
+            assertThat(rejected.getSupervisorRejectedAt()).isNull();
+            assertThat(rejected.getSupervisorFrequencia()).isNull();
+            assertThat(rejected.getSupervisorNotaSugestao()).isNull();
+            assertThat(rejected.getSupervisorApprovedAt()).isNull();
+            assertThat(rejected.getSubmittedAt()).isNotNull();
+            assertThat(enrollment.getStatus()).isEqualTo(StudentOfferStatus.RELATORIO_ENVIADO);
+
+            ArgumentCaptor<StatusChangeLog> log = ArgumentCaptor.forClass(StatusChangeLog.class);
+            verify(statusChangeLogRepository).save(log.capture());
+            assertThat(log.getValue().getPreviousStatus()).isEqualTo(StudentOfferStatus.RELATORIO_REPROVADO);
+            assertThat(log.getValue().getDescription()).contains("reenviado");
         }
 
         @Test

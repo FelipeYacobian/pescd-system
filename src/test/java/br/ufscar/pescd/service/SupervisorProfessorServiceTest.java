@@ -354,6 +354,61 @@ class SupervisorProfessorServiceTest {
 
             assertThat(service.approveReportForApi(OFFER_ID, STUDENT_ID, supervisor, form())).isSameAs(summary);
         }
+
+        @Test
+        void reprovaRelatorioSalvandoParecerTimestampEHistorico() {
+            givenEnrollmentWithStatus(StudentOfferStatus.RELATORIO_ENVIADO);
+            Report report = new Report();
+            report.setSupervisorFrequencia(85);
+            report.setSupervisorNotaSugestao(GradeOption.B);
+            when(reportRepository.findByOfferStudent(enrollment)).thenReturn(Optional.of(report));
+
+            service.rejectReport(OFFER_ID, STUDENT_ID, supervisor, "Revisar as conclusões");
+
+            assertThat(report.getSupervisorParecer()).isEqualTo("Revisar as conclusões");
+            assertThat(report.getSupervisorRejectedAt()).isNotNull();
+            assertThat(report.getSupervisorApprovedAt()).isNull();
+            assertThat(report.getSupervisorFrequencia()).isNull();
+            assertThat(report.getSupervisorNotaSugestao()).isNull();
+            assertThat(enrollment.getStatus()).isEqualTo(StudentOfferStatus.RELATORIO_REPROVADO);
+            verify(reportRepository).save(report);
+
+            ArgumentCaptor<StatusChangeLog> log = ArgumentCaptor.forClass(StatusChangeLog.class);
+            verify(statusChangeLogRepository).save(log.capture());
+            assertThat(log.getValue().getPreviousStatus()).isEqualTo(StudentOfferStatus.RELATORIO_ENVIADO);
+            assertThat(log.getValue().getNewStatus()).isEqualTo(StudentOfferStatus.RELATORIO_REPROVADO);
+            assertThat(log.getValue().getDescription()).contains("Revisar as conclusões");
+        }
+
+        @Test
+        void exigeParecerParaReprovarRelatorio() {
+            assertThatThrownBy(() -> service.rejectReport(OFFER_ID, STUDENT_ID, supervisor, " "))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("O parecer é obrigatório para reprovar o relatório.");
+            verify(reportRepository, never()).save(any());
+        }
+
+        @Test
+        void impedeReprovarRelatorioComStatusDiferenteDeEnviado() {
+            givenEnrollmentWithStatus(StudentOfferStatus.RELATORIO_APROVADO_SUPERVISOR);
+
+            assertThatThrownBy(() -> service.rejectReport(OFFER_ID, STUDENT_ID, supervisor, "motivo"))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Relatório aprovado pelo supervisor");
+            verify(reportRepository, never()).save(any());
+        }
+
+        @Test
+        void versaoApiReprovaRelatorioERetornaResumo() {
+            givenEnrollmentWithStatus(StudentOfferStatus.RELATORIO_ENVIADO);
+            when(reportRepository.findByOfferStudent(enrollment)).thenReturn(Optional.of(new Report()));
+            OfferStudentSummaryResponse summary = mock(OfferStudentSummaryResponse.class);
+            when(offerApiMapper.toOfferStudentSummary(enrollment)).thenReturn(summary);
+
+            assertThat(service.rejectReportForApi(OFFER_ID, STUDENT_ID, supervisor, "Corrigir análise"))
+                    .isSameAs(summary);
+            assertThat(enrollment.getStatus()).isEqualTo(StudentOfferStatus.RELATORIO_REPROVADO);
+        }
     }
 
     @Nested

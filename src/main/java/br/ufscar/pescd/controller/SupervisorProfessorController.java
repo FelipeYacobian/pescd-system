@@ -129,11 +129,7 @@ public class SupervisorProfessorController {
 
         WorkPlan plan = supervisorProfessorService.getWorkPlan(os);
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(plan.getContentType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "inline; filename=\"" + plan.getFileName() + "\"")
-                .body(storageService.read(plan.getFileFid()));
+        return PdfResponse.inline(plan.getFileName(), storageService.read(plan.getFileFid()));
     }
 
     // -------------------------------------------------------------------------
@@ -199,6 +195,20 @@ public class SupervisorProfessorController {
         return "redirect:/professor/supervisor/dashboard";
     }
 
+    @PostMapping("/ofertas/{offerId}/alunos/{studentId}/reprovar-relatorio")
+    public String rejectReport(
+            @PathVariable Long offerId,
+            @PathVariable Long studentId,
+            @RequestParam String parecer,
+            Authentication authentication,
+            RedirectAttributes redirectAttributes
+    ) {
+        User professor = resolveUser(authentication);
+        supervisorProfessorService.rejectReport(offerId, studentId, professor, parecer);
+        redirectAttributes.addFlashAttribute("successMessage", "Relatório reprovado. O aluno pode reenviá-lo.");
+        return "redirect:/professor/supervisor/dashboard";
+    }
+
     // -------------------------------------------------------------------------
     // Download do PDF do relatório (PS.03)
     // -------------------------------------------------------------------------
@@ -217,11 +227,7 @@ public class SupervisorProfessorController {
 
         Report report = supervisorProfessorService.getReport(os);
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(report.getContentType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "inline; filename=\"" + report.getFileName() + "\"")
-                .body(storageService.read(report.getFileFid()));
+        return PdfResponse.inline(report.getFileName(), storageService.read(report.getFileFid()));
     }
 
     // -------------------------------------------------------------------------

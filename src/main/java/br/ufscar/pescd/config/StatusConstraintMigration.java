@@ -11,11 +11,11 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Mud2 (PS.04) acrescentou o status PLANO_REPROVADO ao enum StudentOfferStatus.
+ * Mud2 e Mud3 acrescentaram status de reprovação ao enum StudentOfferStatus.
  *
  * O Hibernate cria uma restrição CHECK com os valores do enum nas colunas de status,
  * mas o ddl-auto=update não atualiza restrições de tabelas que já existem. Em bancos
- * criados antes da Mud2, salvar PLANO_REPROVADO violaria a restrição antiga.
+ * criados antes dessas mudanças, salvar um status de reprovação violaria a restrição antiga.
  *
  * Esta migração remove apenas essas restrições antigas de status de inscrição (se
  * existirem). Bancos novos não são afetados: o Hibernate já cria a restrição com o novo valor.
@@ -59,9 +59,10 @@ public class StatusConstraintMigration implements ApplicationRunner {
                     "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = ?",
                     rs -> rs.next() ? rs.getString(1) : null,
                     constraint.name());
-            if (definition != null && !definition.contains("PLANO_REPROVADO")) {
+            if (definition != null && (!definition.contains("PLANO_REPROVADO")
+                    || !definition.contains("RELATORIO_REPROVADO"))) {
                 jdbcTemplate.execute(constraint.dropSql());
-                log.info("Mud2: removida a restrição antiga {}.", constraint.name());
+                log.info("Mud3: removida a restrição antiga {}.", constraint.name());
             }
         }
     }

@@ -303,11 +303,7 @@ public class ProfessorResponsavelController {
                 .getEnrollmentForResponsavel(offerId, studentId, professor);
         WorkPlan plan = professorResponsavelService.getWorkPlan(os);
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(plan.getContentType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "inline; filename=\"" + plan.getFileName() + "\"")
-                .body(storageService.read(plan.getFileFid()));
+        return PdfResponse.inline(plan.getFileName(), storageService.read(plan.getFileFid()));
     }
 
     @GetMapping("/ofertas/{offerId}/alunos/{studentId}/relatorio/download")
@@ -322,11 +318,7 @@ public class ProfessorResponsavelController {
                 .getEnrollmentForResponsavel(offerId, studentId, professor);
         Report report = professorResponsavelService.getReport(os);
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(report.getContentType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "inline; filename=\"" + report.getFileName() + "\"")
-                .body(storageService.read(report.getFileFid()));
+        return PdfResponse.inline(report.getFileName(), storageService.read(report.getFileFid()));
     }
 
     @GetMapping("/ofertas/{offerId}/alunos/{studentId}/documentacao/download")
@@ -341,11 +333,7 @@ public class ProfessorResponsavelController {
                 .getEnrollmentForResponsavel(offerId, studentId, professor);
         Documentation doc = professorResponsavelService.getDocumentation(os);
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(doc.getContentType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "inline; filename=\"" + doc.getFileName() + "\"")
-                .body(storageService.read(doc.getFileFid()));
+        return PdfResponse.inline(doc.getFileName(), storageService.read(doc.getFileFid()));
     }
 
     // -------------------------------------------------------------------------

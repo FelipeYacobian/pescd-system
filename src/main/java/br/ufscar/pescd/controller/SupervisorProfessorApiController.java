@@ -6,6 +6,7 @@ import br.ufscar.pescd.dto.OfferDetailsResponse;
 import br.ufscar.pescd.dto.OfferStudentDetailsResponse;
 import br.ufscar.pescd.dto.OfferStudentSummaryResponse;
 import br.ufscar.pescd.dto.ReportDetailsResponse;
+import br.ufscar.pescd.dto.RejectReportFormDTO;
 import br.ufscar.pescd.dto.WorkPlanDetailsResponse;
 import br.ufscar.pescd.entity.OfferStudent;
 import br.ufscar.pescd.entity.Report;
@@ -125,11 +126,7 @@ public class SupervisorProfessorApiController {
                 .getEnrollmentForSupervisor(offerId, studentId, professor);
         WorkPlan plan = supervisorProfessorService.getWorkPlan(os);
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(plan.getContentType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "inline; filename=\"" + plan.getFileName() + "\"")
-                .body(storageService.read(plan.getFileFid()));
+        return PdfResponse.inline(plan.getFileName(), storageService.read(plan.getFileFid()));
     }
 
     @GetMapping("/{offerId}/students/{studentId}/report")
@@ -155,6 +152,18 @@ public class SupervisorProfessorApiController {
                 offerId, studentId, resolveUser(authentication), form);
     }
 
+    @PostMapping("/{offerId}/students/{studentId}/report/reject")
+    @Operation(summary = "Reprovar relatório", description = "Registra o parecer de reprovação do professor supervisor e libera o reenvio pelo aluno.")
+    public OfferStudentSummaryResponse rejectReport(
+            @PathVariable Long offerId,
+            @PathVariable Long studentId,
+            @Valid @RequestBody RejectReportFormDTO form,
+            Authentication authentication
+    ) {
+        return supervisorProfessorService.rejectReportForApi(
+                offerId, studentId, resolveUser(authentication), form.getParecer());
+    }
+
     @GetMapping("/{offerId}/students/{studentId}/report/download")
     @Operation(summary = "Baixar relatório", description = "Retorna o PDF do relatório do aluno.")
     @ApiResponses({
@@ -172,11 +181,7 @@ public class SupervisorProfessorApiController {
                 .getEnrollmentForSupervisor(offerId, studentId, professor);
         Report report = supervisorProfessorService.getReport(os);
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(report.getContentType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "inline; filename=\"" + report.getFileName() + "\"")
-                .body(storageService.read(report.getFileFid()));
+        return PdfResponse.inline(report.getFileName(), storageService.read(report.getFileFid()));
     }
 
     private User resolveUser(Authentication authentication) {

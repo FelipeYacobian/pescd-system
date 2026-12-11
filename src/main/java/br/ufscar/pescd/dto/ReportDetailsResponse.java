@@ -15,6 +15,7 @@ public record ReportDetailsResponse(
         GradeOption supervisorNotaSugestao,
         String supervisorNotaSugestaoLabel,
         LocalDateTime supervisorApprovedAt,
+        LocalDateTime supervisorRejectedAt,
         String responsavelParecer,
         Integer responsavelFrequencia,
         GradeOption responsavelNota,
