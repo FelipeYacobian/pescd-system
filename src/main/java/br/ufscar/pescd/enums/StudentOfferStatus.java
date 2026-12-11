@@ -3,6 +3,7 @@ package br.ufscar.pescd.enums;
 public enum StudentOfferStatus {
     NAO_ENVIADO,
     PLANO_ENVIADO,
+    PLANO_REPROVADO,
     PLANO_APROVADO,
     DOCUMENTACAO_ENVIADA,
     RELATORIO_ENVIADO,
@@ -13,6 +14,7 @@ public enum StudentOfferStatus {
         return switch (this) {
             case NAO_ENVIADO -> "Não enviado";
             case PLANO_ENVIADO -> "Plano enviado";
+            case PLANO_REPROVADO -> "Plano reprovado pelo supervisor";
             case PLANO_APROVADO -> "Plano aprovado";
             case DOCUMENTACAO_ENVIADA -> "Documentação enviada";
             case RELATORIO_ENVIADO -> "Relatório enviado";

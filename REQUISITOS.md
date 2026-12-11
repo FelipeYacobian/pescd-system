@@ -241,6 +241,21 @@ O Sistema tem como objetivo automatizar o *workflow* para a contabilização de 
 
 ## 
 
+## **PS.04 \- COMO Professor Supervisor, EU QUERO reprovar o plano de trabalho, PARA que o aluno corrija o plano e o envie novamente.** *(Mud2 – ES2)*
+
+| Pré-Condições |  |
+| :---: | :---- |
+| **PC-1** | Estar logado no sistema.  |
+| **PC-2** | O status do aluno deve ser “plano enviado” e o professor logado deve ser o supervisor do aluno. |
+| **Regras de Negócio** |  |
+| **RN-1** | Na mesma tela da estória **\[PS.02\]**, o sistema deve apresentar, ao lado do botão “Aprovar plano”, um botão “Reprovar plano”. |
+| **RN-2** | O Parecer\* é obrigatório para reprovar e deve explicar ao aluno o que corrigir. |
+| **RN-3** | Ao reprovar, o status do aluno muda para “plano reprovado pelo supervisor”, o parecer é salvo no BD, o sistema registra o timestamp da reprovação e adiciona a mudança ao histórico de status. |
+| **RN-4** | O aluno vê o parecer na tela da estória **\[AL.01\]** e o sistema reabre o envio do plano (**\[AL.02\]**), com o botão “Reenviar plano”. Com o plano reprovado, o aluno não pode enviar o relatório (**\[AL.04\]**). |
+| **RN-5** | Ao reenviar, o arquivo anterior é substituído, o parecer da reprovação é limpo do plano (continua no histórico de status) e o status volta para “plano enviado”, aguardando nova análise do supervisor. |
+
+## 
+
 # **Professor Responsável (PR)**
 
 ## 
@@ -313,6 +328,7 @@ Aqui apresentamos uma sugestão de como priorizar e ordenar o desenvolvimento.
 | ALTA | AL.04 | COMO Aluno, EU QUERO enviar o relatório final do estágio, PARA o professor supervisor aprovar e iniciar a finalização do estágio. |  |
 | ALTA | PS.02 | COMO Professor Supervisor, EU QUERO aprovar o plano de trabalho, PARA o aluno iniciar o estágio. |  |
 | ALTA | PS.03 | COMO Professor Supervisor, EU QUERO aprovar o relatório do estágio, PARA dar andamento a finalização do estágio. |  |
+| ALTA | PS.04 | COMO Professor Supervisor, EU QUERO reprovar o plano de trabalho, PARA que o aluno corrija o plano e o envie novamente. | Mud2 (ES2). Reabre AL.02. |
 | ALTA | PR.01 | COMO Professor Responsável, EU QUERO concluir o relatório do estágio de um aluno PARA dar andamento a finalização do estágio. | Pode habilitar PR.03 |
 | ALTA | PR.02 | COMO Professor Responsável, EU QUERO analisar a documentação de aulas enviada por um aluno PARA dar andamento a finalização do estágio. | Pode habilitar PR.03 |
 | MED | S.03 | COMO Secretário, EU QUERO acompanhar as ofertas, PARA ter uma visão geral do andamento do PESCD. | Basicamente a mesma que a PR.04. Pode ser tratada pelo mesmo Dev. |

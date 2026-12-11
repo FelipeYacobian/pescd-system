@@ -53,6 +53,9 @@ public class WorkPlan {
     /** Timestamp da aprovação pelo supervisor (PS.02). */
     private LocalDateTime supervisorApprovedAt;
 
+    /** Timestamp da reprovação pelo supervisor (Mud2 / PS.04); o motivo fica em supervisorParecer. */
+    private LocalDateTime supervisorRejectedAt;
+
     @PrePersist
     protected void onCreate() {
         this.submittedAt = LocalDateTime.now();

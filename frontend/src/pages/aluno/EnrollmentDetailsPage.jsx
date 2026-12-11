@@ -46,12 +46,24 @@ export default function EnrollmentDetailsPage() {
                 </Link>
               </>
             )}
+            {status === 'PLANO_REPROVADO' && (
+              <Link className="btn" to={`/aluno/ofertas/${id}/plano`}>Reenviar plano (AL.02)</Link>
+            )}
             {status === 'PLANO_APROVADO' && (
               <Link className="btn" to={`/aluno/ofertas/${id}/relatorio`}>Enviar relatório (AL.04)</Link>
             )}
           </div>
         </div>
       </div>
+
+      {status === 'PLANO_REPROVADO' && workPlan?.supervisorParecer && (
+        <div className="alert alert-error" data-testid="parecer-reprovacao">
+          <strong>Plano reprovado pelo supervisor</strong>
+          {workPlan.supervisorRejectedAt && <> em {formatDateTime(workPlan.supervisorRejectedAt)}</>}.
+          <br />Parecer: {workPlan.supervisorParecer}
+          <br />Corrija o plano e reenvie pelo botão "Reenviar plano".
+        </div>
+      )}
 
       <FileCard
         title="Plano de trabalho"

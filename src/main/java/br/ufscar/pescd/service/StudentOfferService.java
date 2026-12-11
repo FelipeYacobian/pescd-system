@@ -12,6 +12,7 @@ import br.ufscar.pescd.enums.StudentOfferStatus;
 import br.ufscar.pescd.enums.UserRole;
 import br.ufscar.pescd.repository.*;
 import br.ufscar.pescd.storage.SeaweedFsStorageService;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -107,7 +108,8 @@ public class StudentOfferService {
                 .orElseThrow(() -> new IllegalArgumentException("Inscrição não encontrada."));
 
         if (!enrollment.getStudent().getUsername().equals(username)) {
-            throw new IllegalArgumentException("Esta inscrição não pertence ao aluno logado.");
+            // Q-2: acesso a dados de outro aluno é proibição (HTTP 403), não erro de entrada (400).
+            throw new AccessDeniedException("Esta inscrição não pertence ao aluno logado.");
         }
         return enrollment;
     }
@@ -141,7 +143,10 @@ public class StudentOfferService {
     public void submitWorkPlan(Long offerStudentId, String username, WorkPlanForm form) {
         OfferStudent enrollment = getEnrollment(offerStudentId, username);
         requireOfferInProgress(enrollment);
-        requireStatus(enrollment, StudentOfferStatus.NAO_ENVIADO);
+        boolean resubmission = enrollment.getStatus() == StudentOfferStatus.PLANO_REPROVADO;
+        if (!resubmission) {
+            requireStatus(enrollment, StudentOfferStatus.NAO_ENVIADO);
+        }
 
         User supervisor = userRepository.findById(form.getSupervisorId())
                 .filter(user -> user.getRole() == UserRole.PROFESSOR)
@@ -159,10 +164,14 @@ public class StudentOfferService {
         workPlan.setContentType(form.getFile().getContentType());
         workPlan.setFileFid(storageService.store(content, form.getFile().getOriginalFilename(),
                 form.getFile().getContentType()));
+        // Mud2: um reenvio começa sem o parecer da reprovação anterior (ele continua no histórico de status).
+        workPlan.setSupervisorParecer(null);
+        workPlan.setSupervisorRejectedAt(null);
         workPlanRepository.save(workPlan);
 
         enrollment.setSupervisor(supervisor);
-        changeStatus(enrollment, StudentOfferStatus.PLANO_ENVIADO, "Plano de trabalho enviado");
+        changeStatus(enrollment, StudentOfferStatus.PLANO_ENVIADO,
+                resubmission ? "Plano de trabalho reenviado após reprovação" : "Plano de trabalho enviado");
     }
 
     @Transactional

@@ -25,6 +25,29 @@ substituindo as telas Thymeleaf. Veja [`frontend/README.md`](frontend/README.md)
 cd frontend && npm install && npm run dev   # http://localhost:5173
 ```
 
+## Testes
+
+### Testes de unidade e cobertura (#H, #K)
+
+```bash
+./mvnw test                          # JUnit 5 + Mockito; não precisa de banco
+# relatório de cobertura: target/site/jacoco/index.html
+./mvnw test -Dtest.excludedGroups=   # inclui os testes de integração (precisa do docker compose up -d)
+```
+
+### Testes Web / E2E (#I)
+
+Playwright + JavaScript, com o padrão PageObjects, no subprojeto [`e2e/`](e2e/)
+(`pages/` = PageObjects, `tests/` = um arquivo por user story). Com a API e o front rodando:
+
+```bash
+cd e2e
+npm install
+npx playwright install chromium
+npx playwright test            # ou: npx playwright test --headed / --ui
+npx playwright show-report     # relatório HTML
+```
+
 ### Armazenamento de arquivos no SeaweedFS
 
 Os arquivos PDF (plano de trabalho, documentação e relatório) **não são mais
@@ -46,3 +69,10 @@ e `reports`. O acesso é encapsulado em `SeaweedFsStorageService`
 > ALTER TABLE documentations DROP COLUMN file_content;
 > ALTER TABLE reports        DROP COLUMN file_content;
 > ```
+
+> **Banco criado antes da Mud2 (status `PLANO_REPROVADO`):** o Hibernate gera
+> restrições `CHECK` com os valores do enum nas colunas de status, e o
+> `ddl-auto=update` não as atualiza. A classe `config/StatusConstraintMigration`
+> remove automaticamente, ao subir a API, as restrições antigas que não conhecem o
+> novo status (aparece no log: "Mud2: removida a restrição antiga ..."). Bancos
+> novos não são afetados.

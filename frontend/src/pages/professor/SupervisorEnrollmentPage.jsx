@@ -47,6 +47,22 @@ export default function SupervisorEnrollmentPage() {
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
 
+  // Mud2 (PS.04): reprovar o plano com o mesmo parecer; o aluno pode reenviar.
+  async function rejectPlan() {
+    setError(''); setMessage('');
+    if (!planParecer.trim()) {
+      setError('Escreva o parecer explicando o motivo da reprovação.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.post(`${base}/work-plan/reject`, { parecer: planParecer });
+      setMessage('Plano de trabalho reprovado. O aluno foi liberado para reenviar o plano.');
+      setPlanParecer('');
+      await load();
+    } catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
+
   async function approveReport(event) {
     event.preventDefault();
     setError(''); setMessage(''); setBusy(true);
@@ -115,14 +131,19 @@ export default function SupervisorEnrollmentPage() {
       {/* PS.02 — aprovar plano */}
       {status === 'PLANO_ENVIADO' && (
         <div className="card" style={{ maxWidth: 720 }}>
-          <SectionTitle>Parecer do supervisor (PS.02 — aprovar plano)</SectionTitle>
+          <SectionTitle>Parecer do supervisor (PS.02 aprovar / PS.04 reprovar plano)</SectionTitle>
           <form onSubmit={approvePlan}>
             <div className="form-group">
               <label>Parecer *</label>
               <textarea rows={4} value={planParecer} onChange={(e) => setPlanParecer(e.target.value)}
                 placeholder="Descreva seu parecer sobre o plano de trabalho…" required />
             </div>
-            <button className="btn" type="submit" disabled={busy}>✓ Aprovar plano</button>
+            <div className="form-actions">
+              <button className="btn" type="submit" disabled={busy}>✓ Aprovar plano</button>
+              <button className="btn btn-danger" type="button" disabled={busy} onClick={rejectPlan}>
+                ✗ Reprovar plano
+              </button>
+            </div>
           </form>
         </div>
       )}
