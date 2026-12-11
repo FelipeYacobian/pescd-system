@@ -30,6 +30,8 @@ export class LoginPage {
 
 /** Usuários do seed (DataInitializer). */
 export const USERS = {
+  admin: { username: 'admin', password: 'admin123' },
+  secretario: { username: 'secretario', password: '123456' },
   aluno: { username: 'lferreira', password: '123456' },
   alunoPlanoEnviado: { username: 'jlima', password: '123456', fullName: 'João Lima' },
   supervisorLevada: { username: 'alevada', password: '123456' },
