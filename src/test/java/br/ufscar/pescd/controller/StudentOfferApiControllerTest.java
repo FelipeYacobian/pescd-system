@@ -177,7 +177,7 @@ class StudentOfferApiControllerTest {
             assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(resposta.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PDF);
             assertThat(resposta.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION))
-                    .isEqualTo("inline; filename=\"" + fileName + "\"");
+                    .isEqualTo("inline; filename=\"" + fileName + "\"; filename*=UTF-8''" + fileName);
             assertThat(resposta.getBody()).isEqualTo(PDF);
         }
 
