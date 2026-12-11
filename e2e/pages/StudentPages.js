@@ -29,6 +29,7 @@ export class StudentEnrollmentDetailsPage {
     this.page = page;
     this.statusBadge = page.locator('.card .badge').first();
     this.rejectionNotice = page.getByTestId('parecer-reprovacao');
+    this.sendPlanButton = page.getByRole('link', { name: 'Enviar plano (AL.02)' });
     this.resubmitButton = page.getByRole('link', { name: 'Reenviar plano (AL.02)' });
     this.historyRows = page.locator('table tbody tr');
   }
@@ -41,6 +42,7 @@ export class WorkPlanFormPage {
     this.page = page;
     this.heading = page.getByRole('heading', { name: 'Enviar plano de trabalho' });
     this.submit = page.getByRole('button', { name: 'Enviar plano' });
+    this.error = page.locator('.alert-error');
   }
 
   field(label) {
