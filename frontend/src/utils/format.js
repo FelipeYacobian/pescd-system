@@ -1,6 +1,7 @@
 export function formatDate(value) {
   if (!value) return '—';
-  const date = new Date(value);
+  // Só com a data (AAAA-MM-DD), o JS assumiria UTC e exibiria o dia anterior no Brasil.
+  const date = new Date(`${value}T00:00:00`);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString('pt-BR');
 }
